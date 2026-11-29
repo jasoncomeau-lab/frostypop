@@ -12,6 +12,16 @@ import {
   createDraft,
   evaluate,
   finish,
+  REGULAR_LOCKED,
+  SEASONAL_ITEMS,
+  activeEvents,
+  doorState,
+  openDoor,
+  openGift,
+  giftState,
+  canBuySeasonal,
+  EVENTS,
+  OWNED_SWAP_COINS,
   saveToGallery,
   deleteFromGallery,
   duplicateAsDraft,
@@ -83,14 +93,15 @@ const berrySunset: Order = {
 
 // ---------- catalogue ----------
 
-test('catalogue: 21 free items, 35 to unlock, 2,385 coins for everything', () => {
+test('catalogue: 21 free items, 34 year-round to unlock, 2,325 coins for everything', () => {
   assert.equal(ITEMS.filter((i) => i.free).length, 21);
-  const locked = ITEMS.filter((i) => !i.free);
-  assert.equal(locked.length, 35);
+  assert.equal(REGULAR_LOCKED.length, 34);
   assert.equal(
-    locked.reduce((s, i) => s + i.cost, 0),
-    2385,
+    REGULAR_LOCKED.reduce((s, i) => s + i.cost, 0),
+    2325,
   );
+  assert.equal(SEASONAL_ITEMS.filter((i) => i.event === 'christmas').length, 13);
+  assert.equal(SEASONAL_ITEMS.filter((i) => i.event === 'birthday').length, 4);
   const free = ITEMS.filter((i) => i.free && i.category === 'flavour').map((i) => i.name);
   assert.deepEqual(free, ['Apple', 'Banana', 'Berry', 'Cherry', 'Candy']);
 });
@@ -427,4 +438,130 @@ test('layer limit grows at 5 and 15 completed orders', () => {
     [2, 2, 3, 3, 4],
   );
   assert.equal(maxLayers(0, true), 4);
+});
+
+// ---------- seasons ----------
+
+const day = (y: number, m: number, d: number) => new Date(y, m - 1, d, 12);
+const ids = (date: Date) => activeEvents(date).map((a) => `${a.def.id}-${a.season}`);
+
+test('season dates: Christmas 1 Dec to 6 Jan, birthday week 5 to 11 Dec, birthday listed first', () => {
+  assert.deepEqual(ids(day(2026, 11, 30)), []);
+  assert.deepEqual(ids(day(2026, 12, 1)), ['christmas-2026']);
+  assert.deepEqual(ids(day(2026, 12, 4)), ['christmas-2026']);
+  assert.deepEqual(ids(day(2026, 12, 5)), ['birthday-2026', 'christmas-2026']);
+  assert.deepEqual(ids(day(2026, 12, 11)), ['birthday-2026', 'christmas-2026']);
+  assert.deepEqual(ids(day(2026, 12, 12)), ['christmas-2026']);
+  assert.deepEqual(ids(day(2027, 1, 6)), ['christmas-2026']);
+  assert.deepEqual(ids(day(2027, 1, 7)), []);
+  assert.equal(activeEvents(day(2026, 12, 1))[0].daysLeft, 37);
+  assert.equal(activeEvents(day(2027, 1, 6))[0].daysLeft, 1);
+});
+
+test('every calendar and gift reward is a real seasonal item or coins', () => {
+  for (const e of EVENTS) {
+    for (const r of [...(e.calendar ?? []), ...(e.gift?.rewards ?? [])]) {
+      if (r.kind === 'item') assert.equal(item(r.id).event, e.id, r.id);
+    }
+  }
+  assert.equal(EVENTS.find((e) => e.id === 'christmas')!.calendar!.length, 24);
+  // every gift-only Christmas item is behind a door
+  const doors = EVENTS.find((e) => e.id === 'christmas')!.calendar!.filter((r) => r.kind === 'item').map((r) => (r as { id: string }).id);
+  for (const i of SEASONAL_ITEMS.filter((x) => x.event === 'christmas' && x.giftOnly)) assert.ok(doors.includes(i.id), i.id);
+});
+
+test('advent doors open on their day, stay openable late, once each, and close after the event', () => {
+  const xmas = (d: Date) => activeEvents(d).find((a) => a.def.id === 'christmas')!;
+  let s = newSave();
+  const d3 = day(2026, 12, 3);
+  assert.equal(doorState(s, xmas(d3), 3, d3), 'ready');
+  assert.equal(doorState(s, xmas(d3), 4, d3), 'locked');
+  const r1 = openDoor(s, xmas(d3), 1, d3);
+  assert.ok(r1.ok);
+  if (!r1.ok) return;
+  s = r1.save;
+  assert.ok(s.unlocked.includes('santa-hat'));
+  assert.equal(openDoor(s, xmas(d3), 1, d3).ok, false);
+  const early = openDoor(s, xmas(d3), 4, d3);
+  assert.equal(!early.ok && early.reason, 'Door 4 opens on 4 December');
+  // missed every day until 5 Jan: door 24 still opens
+  const jan5 = day(2027, 1, 5);
+  const late = openDoor(s, xmas(jan5), 24, jan5);
+  assert.ok(late.ok);
+  if (late.ok) assert.ok(late.save.unlocked.includes('tree'));
+  // after 6 Jan the event is gone; the items stay
+  assert.deepEqual(activeEvents(day(2027, 1, 7)), []);
+  assert.equal(openDoor(s, xmas(d3), 5, day(2027, 1, 7)).ok, false);
+  assert.ok(s.unlocked.includes('santa-hat'));
+});
+
+test('a door holding something already owned gives coins instead', () => {
+  const d = day(2026, 12, 3);
+  const a = activeEvents(d).find((x) => x.def.id === 'christmas')!;
+  const s = { ...newSave(), unlocked: [...newSave().unlocked, 'holly'] };
+  const r = openDoor(s, a, 3, d);
+  assert.ok(r.ok);
+  if (r.ok) {
+    assert.equal(r.save.coins, OWNED_SWAP_COINS);
+    assert.deepEqual(r.got, [{ kind: 'coins', amount: OWNED_SWAP_COINS }]);
+  }
+});
+
+test('birthday box opens on the 8th (or later that week), once a year', () => {
+  const bday = (d: Date) => activeEvents(d).find((a) => a.def.id === 'birthday')!;
+  let s = newSave();
+  const d7 = day(2026, 12, 7);
+  assert.equal(giftState(s, bday(d7), d7), 'locked');
+  assert.equal(openGift(s, bday(d7), d7).ok, false);
+  const d9 = day(2026, 12, 9);
+  const r = openGift(s, bday(d9), d9);
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  s = r.save;
+  assert.equal(s.coins, 100);
+  for (const id of ['birthday-cake', 'confetti', 'crown', 'party']) assert.ok(s.unlocked.includes(id), id);
+  assert.equal(openGift(s, bday(d9), d9).ok, false);
+  const next = day(2027, 12, 8);
+  const again = openGift(s, bday(next), next);
+  assert.ok(again.ok);
+  if (again.ok) assert.equal(again.save.coins, 100 + 100 + 4 * OWNED_SWAP_COINS);
+});
+
+test('seasonal shop items sell only during their event; gift items never sell', () => {
+  const rich = { ...newSave(), coins: 1000 };
+  assert.ok(purchase(rich, 'gingerbread', day(2026, 12, 10)).ok);
+  const after = purchase(rich, 'gingerbread', day(2027, 2, 1));
+  assert.equal(!after.ok && after.reason, 'Gingerbread comes back next Christmas');
+  assert.equal(purchase(rich, 'santa-hat', day(2026, 12, 10)).ok, false);
+  assert.equal(canBuySeasonal('crown', day(2026, 12, 8)).ok, false);
+  assert.ok(purchase(rich, 'mango', day(2027, 2, 1)).ok);
+});
+
+test('holiday orders: festive name, +10 bonus paid once, only owned items, Santa on Christmas Eve', () => {
+  const d = day(2026, 12, 24);
+  const active = activeEvents(d);
+  const save = { ...newSave(), unlocked: [...newSave().unlocked, 'holly', 'santa-hat'] };
+  const rng = seeded(7);
+  let santa = 0;
+  let festiveTopping = 0;
+  for (let i = 0; i < 200; i++) {
+    const o = generateOrder(rng, save, `x${i}`, active, d);
+    assert.equal(o.bonus, 10);
+    assert.equal(o.event, 'christmas');
+    assert.ok(EVENTS[0].orderWords.includes(o.name));
+    for (const id of [o.mouldId, ...o.layers.map((l) => l.flavourId), ...o.toppingIds]) assert.ok(save.unlocked.includes(id));
+    if (o.customerId === 'Santa') santa++;
+    if (o.toppingIds.some((t) => t === 'holly' || t === 'santa-hat')) festiveTopping++;
+  }
+  assert.ok(santa > 50, `Santa visited ${santa} times`);
+  assert.ok(festiveTopping > 40);
+  const plain = generateOrder(seeded(1), save, 'p', [], day(2026, 6, 1));
+  assert.equal(plain.bonus, undefined);
+  // the bonus is paid with the stars, once
+  let dft = readyToDecorate('classic', [['apple', 100]]);
+  dft = { ...must(finish(dft)), attemptId: 'b1' };
+  const order: Order = { ...berrySunset, bonus: 10 };
+  const first = serve(newSave(), dft, order);
+  assert.equal(first.paid, 20); // 0 stars = 10, plus 10 bonus
+  assert.equal(serve(first.save, dft, order).paid, 0);
 });

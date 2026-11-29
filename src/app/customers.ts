@@ -12,6 +12,7 @@ import type { Box } from './draw.ts';
 
 type C = CanvasRenderingContext2D;
 export type Mood = 'waiting' | 'delighted' | 'happy' | 'unsure';
+export type Hat = 'santa' | 'party' | null;
 
 const SKIN = ['#F6D3B3', '#E8B58E', '#C68B5E', '#8D5A3B', '#FFE0C7', '#B97A56'];
 const HAIR = ['#3B2A20', '#7A4A2E', '#E8B04A', '#C4265A', '#33223F', '#E07A3F', '#5568D8'];
@@ -24,7 +25,7 @@ function seed(name: string): number {
 }
 
 /** The shop: awning, back wall, a customer and the counter in front. */
-export function drawShop(c: C, W: number, H: number, customer: string, mood: Mood, t: number, still: boolean) {
+export function drawShop(c: C, W: number, H: number, customer: string, mood: Mood, t: number, still: boolean, hat: Hat = null) {
   // wall
   c.fillStyle = '#FFF6E6';
   c.fillRect(0, 0, W, H);
@@ -50,7 +51,7 @@ export function drawShop(c: C, W: number, H: number, customer: string, mood: Moo
   c.fillStyle = '#FF8BD1';
   c.fillRect(W * 0.06, H * 0.39, W * 0.07, 4);
 
-  drawCustomer(c, { x: W * 0.2, y: H * 0.2, w: W * 0.4, h: H * 0.62 }, customer, mood, t, still);
+  drawCustomer(c, { x: W * 0.2, y: H * 0.2, w: W * 0.4, h: H * 0.62 }, customer, mood, t, still, hat);
 
   // counter
   c.fillStyle = '#7FC4AE';
@@ -61,12 +62,14 @@ export function drawShop(c: C, W: number, H: number, customer: string, mood: Moo
   for (let x = 20; x < W; x += 40) c.fillRect(x, H * 0.8, 18, H * 0.2);
 }
 
-export function drawCustomer(c: C, b: Box, name: string, mood: Mood, t: number, still: boolean) {
+export function drawCustomer(c: C, b: Box, name: string, mood: Mood, t: number, still: boolean, hat: Hat = null) {
   const s = seed(name);
-  const skin = SKIN[s % SKIN.length];
-  const hair = HAIR[(s >>> 3) % HAIR.length];
-  const shirt = SHIRT[(s >>> 6) % SHIRT.length];
-  const style = (s >>> 9) % 4;
+  const santa = name === 'Santa';
+  const skin = santa ? '#F6D3B3' : SKIN[s % SKIN.length];
+  const hair = santa ? '#F4F4F4' : HAIR[(s >>> 3) % HAIR.length];
+  const shirt = santa ? '#D62246' : SHIRT[(s >>> 6) % SHIRT.length];
+  const style = santa ? 1 : (s >>> 9) % 4;
+  if (santa) hat = 'santa';
   const bob = still ? 0 : Math.sin(t * 2.2) * 3 + (mood === 'delighted' ? Math.abs(Math.sin(t * 7)) * -8 : 0);
   const cx = b.x + b.w / 2;
   const headR = Math.min(b.w * 0.3, b.h * 0.22);
@@ -138,6 +141,17 @@ export function drawCustomer(c: C, b: Box, name: string, mood: Mood, t: number, 
     c.ellipse(cx + sx * headR * 0.6, ey + headR * 0.3, headR * 0.15, headR * 0.1, 0, 0, Math.PI * 2);
     c.fill();
   }
+  // Santa's beard
+  if (santa) {
+    c.fillStyle = '#FFFFFF';
+    c.beginPath();
+    c.moveTo(cx - headR * 0.85, headY + headR * 0.25);
+    c.quadraticCurveTo(cx - headR * 0.9, headY + headR * 1.5, cx, headY + headR * 1.65);
+    c.quadraticCurveTo(cx + headR * 0.9, headY + headR * 1.5, cx + headR * 0.85, headY + headR * 0.25);
+    c.quadraticCurveTo(cx, headY + headR * 0.75, cx - headR * 0.85, headY + headR * 0.25);
+    c.fill();
+    c.fillStyle = ink;
+  }
   c.beginPath();
   const my = ey + headR * 0.42;
   if (mood === 'unsure') {
@@ -151,6 +165,42 @@ export function drawCustomer(c: C, b: Box, name: string, mood: Mood, t: number, 
     c.fillStyle = ink;
     c.arc(cx, my - headR * 0.12, headR * (mood === 'delighted' ? 0.3 : 0.24), 0.05 * Math.PI, 0.95 * Math.PI);
     c.closePath();
+    c.fill();
+  }
+  if (hat === 'santa') {
+    const top = headY - headR * 0.75;
+    c.fillStyle = '#D62246';
+    c.beginPath();
+    c.moveTo(cx - headR * 0.95, top + headR * 0.1);
+    c.quadraticCurveTo(cx - headR * 0.3, top - headR * 1.3, cx + headR * 0.9, top - headR * 0.6);
+    c.quadraticCurveTo(cx + headR * 0.5, top - headR * 0.3, cx + headR * 0.95, top + headR * 0.1);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#FFFFFF';
+    c.beginPath();
+    c.roundRect(cx - headR * 1.05, top - headR * 0.05, headR * 2.1, headR * 0.38, headR * 0.19);
+    c.fill();
+    c.beginPath();
+    c.arc(cx + headR * 0.92, top - headR * 0.6, headR * 0.2, 0, Math.PI * 2);
+    c.fill();
+  } else if (hat === 'party') {
+    c.save();
+    c.translate(cx + headR * 0.3, headY - headR * 0.85);
+    c.rotate(0.25);
+    c.beginPath();
+    c.moveTo(0, -headR * 1.1);
+    c.lineTo(headR * 0.45, 0);
+    c.lineTo(-headR * 0.45, 0);
+    c.closePath();
+    c.fillStyle = '#4F63D8';
+    c.fill();
+    c.clip();
+    c.fillStyle = '#FFE15C';
+    for (let k = 0; k < 4; k++) c.fillRect(-headR, -headR + k * headR * 0.3, headR * 2, headR * 0.1);
+    c.restore();
+    c.fillStyle = '#FF8BD1';
+    c.beginPath();
+    c.arc(cx + headR * 0.3 + Math.sin(0.25) * headR * 1.1, headY - headR * 0.85 - Math.cos(0.25) * headR * 1.1, headR * 0.15, 0, Math.PI * 2);
     c.fill();
   }
 }

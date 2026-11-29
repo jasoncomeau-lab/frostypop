@@ -4,6 +4,7 @@ import { itemsIn, item } from './items.ts';
 import type { Coverage } from './draft.ts';
 import type { Order } from './scoring.ts';
 import type { PlayerSave } from './save.ts';
+import { specialToday, type ActiveEvent } from './events.ts';
 
 export type Rng = () => number;
 
@@ -40,7 +41,13 @@ export function splitHundred(rng: Rng, parts: number): number[] {
   return bounds.slice(1).map((b, i) => b - bounds[i]);
 }
 
-export function generateOrder(rng: Rng, save: PlayerSave, id: string): Order {
+export function generateOrder(
+  rng: Rng,
+  save: PlayerSave,
+  id: string,
+  active: ActiveEvent[] = [],
+  date: Date = new Date(),
+): Order {
   const expert = save.settings.expert;
   const owned = (cat: Parameters<typeof itemsIn>[0]) =>
     itemsIn(cat).filter((i) => save.unlocked.includes(i.id));
@@ -60,17 +67,25 @@ export function generateOrder(rng: Rng, save: PlayerSave, id: string): Order {
   const coatingId = coverage === 'none' ? null : pick(rng, owned('coating')).id;
 
   const decorations = [...owned('topping'), ...owned('face')].map((i) => i.id);
+  const ev = active[0];
   const wanted = Math.floor(rng() * 3); // 0, 1 or 2 required
   const toppingIds: string[] = [];
+  // a seasonal order likes a seasonal decoration she already owns
+  const festive = ev ? decorations.filter((d) => item(d).event === ev.def.id) : [];
+  if (wanted > 0 && festive.length && rng() < 0.6) toppingIds.push(pick(rng, festive));
   while (toppingIds.length < wanted) {
     const t = pick(rng, decorations);
     if (!toppingIds.includes(t)) toppingIds.push(t);
   }
 
+  const special = ev ? specialToday(ev, date) : null;
+  const customerId = special && rng() < 0.5 ? special : pick(rng, CUSTOMERS);
+
   return {
     id,
-    name: `${item(chosen[0]).name} ${pick(rng, NAME_WORDS)}`,
-    customerId: pick(rng, CUSTOMERS),
+    name: ev ? pick(rng, ev.def.orderWords) : `${item(chosen[0]).name} ${pick(rng, NAME_WORDS)}`,
+    customerId,
+    ...(ev ? { bonus: ev.def.orderBonus, event: ev.def.id } : {}),
     mouldId: pick(rng, owned('mould')).id,
     layers: chosen.map((flavourId, i) => ({ flavourId, units: amounts[i] })),
     coatingId,

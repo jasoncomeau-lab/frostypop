@@ -5,6 +5,7 @@
 import { normaliseOnLoad, type Draft } from './draft.ts';
 import { evaluate, type Evaluation, type Order } from './scoring.ts';
 import { FREE_ITEM_IDS, hasItem, item } from './items.ts';
+import { canBuySeasonal, type EventProgress } from './events.ts';
 
 export const SCHEMA_VERSION = 1;
 
@@ -35,6 +36,8 @@ export interface PlayerSave {
   activeDraft: Draft | null;
   /** The order on the counter right now; kept until Next Order so Retry works. */
   activeOrder: Order | null;
+  /** Seasonal progress, keyed like "christmas-2026". */
+  events: Record<string, EventProgress>;
   settings: Settings;
 }
 
@@ -49,6 +52,7 @@ export function newSave(): PlayerSave {
     gallery: [],
     activeDraft: null,
     activeOrder: null,
+    events: {},
     settings: { music: true, sound: true, haptics: true, reducedMotion: false, expert: false },
   };
 }
@@ -67,16 +71,17 @@ export function serve(s: PlayerSave, d: Draft, order: Order): ServeOutcome {
     return { save: s, evaluation, paid: 0 };
   }
   const best = Math.max(s.bestScores[order.id] ?? 0, evaluation.score);
+  const pay = evaluation.coins + (order.bonus ?? 0);
   return {
     save: {
       ...s,
-      coins: s.coins + evaluation.coins,
+      coins: s.coins + pay,
       completedOrders: s.completedOrders + 1,
       bestScores: { ...s.bestScores, [order.id]: best },
       rewardedAttempts: [...s.rewardedAttempts, d.attemptId],
     },
     evaluation,
-    paid: evaluation.coins,
+    paid: pay,
   };
 }
 
@@ -84,9 +89,11 @@ export type PurchaseResult =
   | { ok: true; save: PlayerSave }
   | { ok: false; reason: string };
 
-export function purchase(s: PlayerSave, itemId: string): PurchaseResult {
+export function purchase(s: PlayerSave, itemId: string, date: Date = new Date()): PurchaseResult {
   if (!hasItem(itemId)) return { ok: false, reason: 'That item does not exist' };
   if (owns(s, itemId)) return { ok: false, reason: 'You already have this' };
+  const seasonal = canBuySeasonal(itemId, date);
+  if (!seasonal.ok) return seasonal;
   const cost = item(itemId).cost;
   if (s.coins < cost) return { ok: false, reason: `You need ${cost - s.coins} more coins` };
   return { ok: true, save: { ...s, coins: s.coins - cost, unlocked: [...s.unlocked, itemId] } };
@@ -158,6 +165,7 @@ export function parseSave(raw: string | null): PlayerSave {
       gallery: Array.isArray(data.gallery) ? data.gallery : [],
       activeDraft: data.activeDraft && typeof data.activeDraft === 'object' ? normaliseOnLoad(data.activeDraft) : null,
       activeOrder: data.activeOrder && typeof data.activeOrder === 'object' ? data.activeOrder : null,
+      events: data.events && typeof data.events === 'object' ? data.events : {},
       settings: { ...base.settings, ...(data.settings ?? {}) },
     };
   } catch {

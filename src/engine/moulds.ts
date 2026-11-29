@@ -129,6 +129,22 @@ const dino = shape('dino', [
   ...roundedBottom(120, 180),
 ]);
 
+const tree = shape('tree', [
+  [60, 0],
+  [84, 40],
+  [74, 42],
+  [102, 88],
+  [90, 90],
+  [120, 150],
+  [114, 158],
+  [6, 158],
+  [0, 150],
+  [30, 90],
+  [18, 88],
+  [46, 42],
+  [36, 40],
+]);
+
 const arch = shape('arch', [...arc(70, 70, 70, 180, 360), [140, 120], [0, 120]]);
 
 export const MOULDS: Record<string, MouldShape> = {
@@ -140,6 +156,7 @@ export const MOULDS: Record<string, MouldShape> = {
   cat,
   dino,
   arch,
+  tree,
 };
 
 export function mouldShape(id: string): MouldShape {

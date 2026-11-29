@@ -12,6 +12,19 @@ Pick a mould, pour up to four flavour layers, add a stick, freeze it, wipe the f
 
 Play from the home screen icon rather than a Safari tab: iPhones can clear a website's saved data after a few weeks unused, but not a home screen app's.
 
+## Seasons
+
+The phone's date switches seasonal events on and off, so they work offline too. Event items can only be got while the event is on, and they are kept forever. Nothing is lost for missing a day, and there is still no real money.
+
+| Event | Dates | What's in it |
+| --- | --- | --- |
+| Christmas | 1 Dec – 6 Jan | Advent calendar (a door a day until the 24th; missed doors open late), Christmas shop tab, holiday orders (+10 coins), Santa-hatted customers, Santa himself on 24–25 Dec |
+| Birthday week | 5 – 11 Dec | A gift box that opens on 8 Dec (100 coins, Birthday Cake flavour, confetti, a crown, a party scene), party orders (+10 coins) |
+
+To see a season early: Settings → tap the version line five times → **Preview a date**. Anything opened while previewing is kept.
+
+Events are defined in `src/engine/events.ts` and their items in `src/engine/items.ts`.
+
 ## Develop
 
 Needs Node 22.18 or later.

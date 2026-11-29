@@ -186,6 +186,95 @@ const DRAW: Record<string, (c: C, s: number, i: number) => void> = {
     }
   },
 
+  'mini-candy-canes'(c, s, i) {
+    for (let k = 0; k < 2; k++) {
+      c.save();
+      c.translate((k - 0.5) * s * 0.45, (rnd(i + k) - 0.5) * s * 0.3);
+      c.rotate((rnd(i * 3 + k) - 0.5) * 1.2);
+      const path = () => {
+        c.beginPath();
+        c.moveTo(0, s * 0.3);
+        c.lineTo(0, -s * 0.1);
+        c.arc(-s * 0.1, -s * 0.1, s * 0.1, 0, Math.PI, true);
+      };
+      c.lineCap = 'round';
+      c.lineWidth = s * 0.13;
+      c.strokeStyle = '#FFFFFF';
+      path();
+      c.stroke();
+      c.setLineDash([s * 0.07, s * 0.07]);
+      c.strokeStyle = '#D62246';
+      path();
+      c.stroke();
+      c.setLineDash([]);
+      c.restore();
+    }
+  },
+  holly(c, s) {
+    c.fillStyle = '#2F8F4E';
+    for (const a of [-0.5, 0.5]) {
+      c.save();
+      c.rotate(a);
+      c.beginPath();
+      c.ellipse(0, -s * 0.22, s * 0.12, s * 0.24, 0, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#1F6B38';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(0, -s * 0.42);
+      c.stroke();
+      c.restore();
+    }
+    c.fillStyle = '#D62246';
+    for (const [x, y] of [
+      [-s * 0.07, s * 0.02],
+      [s * 0.07, s * 0.02],
+      [0, s * 0.12],
+    ]) {
+      c.beginPath();
+      c.arc(x, y, s * 0.08, 0, Math.PI * 2);
+      c.fill();
+    }
+  },
+  'snowflake-sprinkles'(c, s, i) {
+    c.lineCap = 'round';
+    for (let k = 0; k < 5; k++) {
+      const x = (rnd(i * 4 + k) - 0.5) * s;
+      const y = (rnd(i * 6 + k * 3) - 0.5) * s;
+      const arm = s * (0.08 + rnd(k + i) * 0.05);
+      for (const [col, w] of [
+        ['#7FC4EE', 3],
+        ['#FFFFFF', 1.6],
+      ] as const) {
+        c.strokeStyle = col;
+        c.lineWidth = w;
+        for (let a = 0; a < 3; a++) {
+          const ang = (a * Math.PI) / 3;
+          c.beginPath();
+          c.moveTo(x - Math.cos(ang) * arm, y - Math.sin(ang) * arm);
+          c.lineTo(x + Math.cos(ang) * arm, y + Math.sin(ang) * arm);
+          c.stroke();
+        }
+      }
+    }
+  },
+  confetti(c, s, i) {
+    for (let k = 0; k < 8; k++) {
+      c.save();
+      c.translate((rnd(i * 5 + k) - 0.5) * s, (rnd(i * 2 + k * 9) - 0.5) * s);
+      c.rotate(rnd(i + k * 4) * Math.PI);
+      c.fillStyle = RAINBOW[(k + i) % RAINBOW.length];
+      if (k % 2) c.fillRect(-s * 0.06, -s * 0.035, s * 0.12, s * 0.07);
+      else {
+        c.beginPath();
+        c.arc(0, 0, s * 0.05, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+  },
+
   // ---------- faces ----------
   'face-happy'(c, s) {
     eye(c, -s * 0.2, -s * 0.08, s * 0.075);
@@ -314,6 +403,87 @@ const DRAW: Record<string, (c: C, s: number, i: number) => void> = {
     c.beginPath();
     c.arc(0, -s * 0.43, s * 0.06, 0, Math.PI * 2);
     c.fill();
+  },
+  'santa-hat'(c, s) {
+    c.fillStyle = '#D62246';
+    c.beginPath();
+    c.moveTo(-s * 0.26, s * 0.02);
+    c.quadraticCurveTo(-s * 0.18, -s * 0.38, s * 0.1, -s * 0.42);
+    c.quadraticCurveTo(s * 0.32, -s * 0.44, s * 0.36, -s * 0.22);
+    c.quadraticCurveTo(s * 0.2, -s * 0.3, s * 0.26, s * 0.02);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#FFFFFF';
+    c.beginPath();
+    c.roundRect(-s * 0.32, -s * 0.04, s * 0.64, s * 0.13, s * 0.065);
+    c.fill();
+    c.beginPath();
+    c.arc(s * 0.36, -s * 0.2, s * 0.07, 0, Math.PI * 2);
+    c.fill();
+  },
+  antlers(c, s) {
+    c.strokeStyle = '#8A5A3B';
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.lineWidth = Math.max(2.5, s * 0.06);
+    for (const sx of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(sx * s * 0.14, s * 0.05);
+      c.quadraticCurveTo(sx * s * 0.2, -s * 0.2, sx * s * 0.34, -s * 0.38);
+      c.moveTo(sx * s * 0.2, -s * 0.14);
+      c.lineTo(sx * s * 0.36, -s * 0.18);
+      c.moveTo(sx * s * 0.26, -s * 0.28);
+      c.lineTo(sx * s * 0.2, -s * 0.42);
+      c.stroke();
+    }
+  },
+  bauble(c, s) {
+    const g = c.createRadialGradient(-s * 0.07, -s * 0.05, s * 0.02, 0, 0, s * 0.22);
+    g.addColorStop(0, '#9AB2FF');
+    g.addColorStop(1, '#3A4FC2');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(0, s * 0.04, s * 0.2, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#E8C24A';
+    c.fillRect(-s * 0.06, -s * 0.2, s * 0.12, s * 0.07);
+    c.strokeStyle = '#E8C24A';
+    c.lineWidth = Math.max(1.5, s * 0.025);
+    c.beginPath();
+    c.arc(0, -s * 0.24, s * 0.04, 0, Math.PI * 2);
+    c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.7)';
+    c.lineWidth = Math.max(1.5, s * 0.03);
+    c.beginPath();
+    c.arc(0, s * 0.04, s * 0.14, 1.1 * Math.PI, 1.4 * Math.PI);
+    c.stroke();
+  },
+  crown(c, s) {
+    c.fillStyle = '#E8C24A';
+    c.strokeStyle = '#A9821E';
+    c.lineWidth = Math.max(1.5, s * 0.025);
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(-s * 0.28, s * 0.08);
+    c.lineTo(-s * 0.3, -s * 0.2);
+    c.lineTo(-s * 0.14, -s * 0.06);
+    c.lineTo(0, -s * 0.28);
+    c.lineTo(s * 0.14, -s * 0.06);
+    c.lineTo(s * 0.3, -s * 0.2);
+    c.lineTo(s * 0.28, s * 0.08);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    for (const [x, col] of [
+      [-s * 0.15, '#E0304E'],
+      [0, '#4F63D8'],
+      [s * 0.15, '#3FA66B'],
+    ] as const) {
+      c.fillStyle = col;
+      c.beginPath();
+      c.arc(x, s * 0.01, s * 0.04, 0, Math.PI * 2);
+      c.fill();
+    }
   },
   snowflake(c, s) {
     const arm = s * 0.26;

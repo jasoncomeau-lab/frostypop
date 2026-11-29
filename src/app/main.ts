@@ -18,13 +18,51 @@ import { connectCloud, loadSave, persist } from './storage.ts';
 import { drawGalleryThumb, drawItemPreview } from './previews.ts';
 import * as S from './sfx.ts';
 
-type Screen = 'home' | 'counter' | 'mould' | 'pour' | 'freezer' | 'decorate' | 'result' | 'shop' | 'gallery' | 'settings';
+type Screen =
+  | 'home'
+  | 'counter'
+  | 'mould'
+  | 'pour'
+  | 'freezer'
+  | 'decorate'
+  | 'result'
+  | 'shop'
+  | 'gallery'
+  | 'settings'
+  | 'event';
+type ShopTab = E.Category | E.EventId;
 type Tab = 'coating' | 'toppings' | 'faces' | 'scene';
 
 const app = document.getElementById('app') as HTMLElement;
 const toastEl = document.getElementById('toast') as HTMLElement;
 const modalEl = document.getElementById('modal') as HTMLElement;
 const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- dates and seasons ----------
+
+const PREVIEW_KEY = 'frosty-preview-date';
+function readPreview(): string | null {
+  try {
+    return localStorage.getItem(PREVIEW_KEY);
+  } catch {
+    return null;
+  }
+}
+let previewDate: string | null = readPreview();
+
+/** Today, or the grown-up preview date from Settings. */
+function today(): Date {
+  if (previewDate) {
+    const [y, m, d] = previewDate.split('-').map(Number);
+    return new Date(y, m - 1, d, 12);
+  }
+  return new Date();
+}
+const seasons = () => E.activeEvents(today());
+const seasonOn = (id: E.EventId) => seasons().some((a) => a.def.id === id);
+const hatToday = () => seasons()[0]?.def.hat ?? null;
+/** Seasonal items stay hidden in trays until she has them. */
+const shown = (i: E.Item) => !i.event || E.owns(save, i.id);
 let save: E.PlayerSave = loadSave();
 let reduceMotion = systemCalm || save.settings.reducedMotion;
 
@@ -55,7 +93,9 @@ const st = {
   topping: 'rainbow-sprinkles',
   face: 'face-happy',
   coating: 'milk-choc',
-  shopTab: 'flavour' as E.Category,
+  shopTab: 'flavour' as ShopTab,
+  eventId: 'christmas' as E.EventId,
+  devTaps: 0,
   crumbs: [] as { x: number; y: number; vx: number; vy: number; c: string; life: number }[],
 };
 
@@ -198,6 +238,7 @@ function go(screen: Screen) {
     shop: viewShop,
     gallery: viewGallery,
     settings: viewSettings,
+    event: viewEvent,
   }[screen];
   app.innerHTML = view();
   app.dataset.screen = screen;
@@ -269,6 +310,12 @@ const orderStrip = () => {
 /** Offer to buy a locked item, or say how many more coins it needs. */
 function offerUnlock(id: string, after: () => void) {
   const it = E.item(id);
+  const seasonal = E.canBuySeasonal(id, today());
+  if (!seasonal.ok) {
+    flash(seasonal.reason);
+    S.nope();
+    return;
+  }
   if (save.coins < it.cost) {
     flash(`${it.name} costs ${it.cost} coins. You need ${it.cost - save.coins} more.`);
     S.nope();
@@ -278,7 +325,7 @@ function offerUnlock(id: string, after: () => void) {
 }
 
 function buy(id: string, after: () => void) {
-  const r = E.purchase(save, id);
+  const r = E.purchase(save, id, today());
   if (!r.ok) {
     flash(r.reason);
     S.nope();
@@ -316,6 +363,7 @@ function orderCardHTML(o: E.Order): string {
       <p>${coatingText(o)}</p>
       <p>${tops}</p>
       <p class="tol">Each layer within ${o.expert ? 5 : 10} of its amount</p>
+      ${o.bonus ? `<p class="bonus">${o.event === 'birthday' ? 'Birthday' : 'Holiday'} bonus: +${o.bonus} coins</p>` : ''}
     </div>
   </div>`;
 }
@@ -363,6 +411,7 @@ function viewHome() {
     <div class="brand"><h1 tabindex="-1">Frosty Pop<br>Studio</h1><p>Pour it. Freeze it. Make it yours.</p></div>
     <div class="stage"><canvas id="cv" role="img" aria-label="Three ice pops: a layered classic, a cherry and banana rocket, and a candy heart"></canvas></div>
     ${inProgress ? `<button class="big primary" id="playBtn">${isOrder ? 'Continue your order' : 'Continue your pop'}</button>` : ''}
+    ${seasons().map(bannerHTML).join('')}
     <div class="row2 modes">
       <button class="big ${inProgress ? 'soft2' : 'primary'}" id="creativeBtn">Creative<small>Make anything</small></button>
       <button class="big dark" id="counterBtn">Orders<small>${save.completedOrders} served</small></button>
@@ -371,7 +420,7 @@ function viewHome() {
       <button class="soft" id="galleryBtn">Gallery · ${save.gallery.length}</button>
       <button class="soft" id="shopBtn">Unlock Shop</button>
     </div>
-    <p class="build">Version 1.0</p>`;
+    <p class="build">Version 1.1</p>`;
 }
 
 const demoPops: E.Draft[] = [
@@ -399,6 +448,21 @@ const demoPops: E.Draft[] = [
 function drawHome(t: number) {
   if (!ctx) return;
   const c = ctx;
+  // seasonal sky: snow at Christmas, confetti in birthday week
+  const live = seasons().map((a) => a.def.id);
+  if (live.length && !reduceMotion) {
+    const cols = ['#F0527E', '#FFC93C', '#4F63D8', '#8BD14E'];
+    for (let k = 0; k < 28; k++) {
+      const snow = live.includes('christmas') && (k % 2 === 0 || !live.includes('birthday'));
+      const x = ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1;
+      const y = ((t * (0.04 + (k % 5) * 0.012) + k / 28) % 1) * cssH;
+      c.fillStyle = snow ? 'rgba(255,255,255,0.95)' : cols[k % 4];
+      c.beginPath();
+      if (snow) c.arc(x * cssW + Math.sin(t + k) * 6, y, 2 + (k % 3), 0, Math.PI * 2);
+      else c.rect(x * cssW, y, 5, 5);
+      c.fill();
+    }
+  }
   const bob = (k: number) => (reduceMotion ? 0 : Math.sin(t * 1.6 + k) * 4);
   const h = cssH * 0.68;
   const spots: [E.Draft, number, number, number][] = [
@@ -438,8 +502,8 @@ function viewMould() {
   return `
     ${header('Pick a mould', `Step 1 of 5 · ${modeLabel()}`)}
     ${orderStrip()}
-    <section class="panel"><h2>Mould</h2><div class="tiles four">${E.itemsIn('mould').map((i) => tile(i, 'mould')).join('')}</div></section>
-    <section class="panel"><h2>Stick</h2><div class="tiles six">${E.itemsIn('stick').map((i) => tile(i, 'stick')).join('')}</div></section>
+    <section class="panel"><h2>Mould</h2><div class="tiles four">${E.itemsIn('mould').filter(shown).map((i) => tile(i, 'mould')).join('')}</div></section>
+    <section class="panel"><h2>Stick</h2><div class="tiles six">${E.itemsIn('stick').filter(shown).map((i) => tile(i, 'stick')).join('')}</div></section>
     <p class="hint" id="note">${d.layers.length ? 'Your pour is kept. Changing the mould empties it.' : 'Tap a locked one to unlock it with coins.'}</p>
     <button class="big primary" id="goPour">${d.layers.length ? 'Back to pouring' : 'Start pouring'}</button>`;
 }
@@ -457,7 +521,7 @@ function drawThumbs() {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const locked = !owns(id);
     x.globalAlpha = locked ? 0.45 : 1;
-    if (kind === 'mould') drawSilhouette(x, id, { x: 0, y: 0, w, h }, locked ? '#B8B0C2' : '#FF8BD1');
+    if (kind === 'mould') drawSilhouette(x, id, { x: 0, y: 0, w, h }, locked ? '#B8B0C2' : id === 'tree' ? '#3FA66B' : '#FF8BD1');
     else drawStick(x, id, w / 2, h * 0.08, h * 0.92, Math.min(16, w * 0.3));
   });
 }
@@ -473,7 +537,7 @@ function viewPour() {
       ${locked ? `<em>${ICON.lock}${i.cost}</em>` : ''}
     </button>`;
   };
-  const flavours = E.itemsIn('flavour');
+  const flavours = E.itemsIn('flavour').filter(shown);
   const ordered = [...flavours.filter((i) => owns(i.id)), ...flavours.filter((i) => !owns(i.id))];
   return `
     ${header('Pour', `Step 2 of 5 · ${modeLabel()}`)}
@@ -842,10 +906,12 @@ function trayHTML(): string {
           )
           .join('')}</div>
         <div class="scroller">${E.itemsIn('coating')
+          .filter(shown)
           .map((i) => chip(i, 'coat', d.coverage !== 'none' && d.coatingId === i.id, 'swatch'))
           .join('')}</div>`;
     case 'toppings':
       return `<div class="scroller">${E.itemsIn('topping')
+          .filter(shown)
         .map((i) => chip(i, 'top', st.topping === i.id, 'canvas'))
         .join('')}</div>`;
     case 'faces':
@@ -855,10 +921,12 @@ function trayHTML(): string {
           <button class="round sm" data-size="1.18" aria-label="Bigger">+</button>
         </div>
         <div class="scroller">${E.itemsIn('face')
+          .filter(shown)
           .map((i) => chip(i, 'face', st.face === i.id, 'canvas'))
           .join('')}</div>`;
     case 'scene':
       return `<div class="scroller">${E.itemsIn('background')
+          .filter(shown)
         .map((i) => chip(i, 'bg', d.backgroundId === i.id, 'swatch'))
         .join('')}</div>`;
   }
@@ -1061,26 +1129,48 @@ function sizeCanvas(c: HTMLCanvasElement): CanvasRenderingContext2D | null {
 }
 
 function viewShop() {
-  const items = E.itemsIn(st.shopTab).filter((i) => !i.free);
+  const live = seasons();
+  const isEventTab = (t: ShopTab): t is E.EventId => t === 'christmas' || t === 'birthday';
+  if (isEventTab(st.shopTab) && !live.some((a) => a.def.id === st.shopTab)) st.shopTab = 'flavour';
+  const tabs: [ShopTab, string][] = [...live.map((a) => [a.def.id, a.def.name] as [ShopTab, string]), ...SHOP_TABS];
+  const tab = st.shopTab;
+  const items = isEventTab(tab)
+    ? E.SEASONAL_ITEMS.filter((i) => i.event === tab)
+    : E.regularItemsIn(tab).filter((i) => !i.free);
   const owned = items.filter((i) => owns(i.id)).length;
-  const label = (SHOP_TABS.find(([id]) => id === st.shopTab) as [E.Category, string])[1];
+  const label = (tabs.find(([id]) => id === tab) as [ShopTab, string])[1];
+  const ev = isEventTab(tab) ? live.find((a) => a.def.id === tab) : undefined;
   const card = (i: E.Item) => {
     const own = owns(i.id);
     const can = save.coins >= i.cost;
+    const gift = i.giftOnly && !own;
+    const price = own
+      ? `${ICON.check}Yours`
+      : gift
+        ? i.event === 'christmas'
+          ? 'In the calendar'
+          : 'Gift box'
+        : `${ICON.coin}${i.cost}`;
     return `<button class="shopcard ${own ? 'owned' : ''}" data-buy="${i.id}" ${own ? 'aria-disabled="true"' : ''}
-        aria-label="${i.name}, ${own ? 'unlocked' : `${i.cost} coins`}">
+        aria-label="${i.name}, ${own ? 'unlocked' : gift ? 'a gift' : `${i.cost} coins`}">
       <canvas data-item="${i.id}" aria-hidden="true"></canvas>
       <span class="nm">${i.name}</span>
-      <span class="price ${own ? 'own' : can ? 'can' : 'cant'}">${own ? `${ICON.check}Yours` : `${ICON.coin}${i.cost}`}</span>
+      <span class="price ${own ? 'own' : gift ? 'gift' : can ? 'can' : 'cant'}">${price}</span>
     </button>`;
   };
+  const note = ev
+    ? `${ev.def.name} items: ${ev.daysLeft} day${ev.daysLeft === 1 ? '' : 's'} left to get them. Yours to keep forever.`
+    : 'Earn coins at the Order Counter: 10 to 40 for each order.';
   return `
-    ${header('Unlock Shop', `${owned} of ${items.length} ${label.toLowerCase()} unlocked`, 'back', coinChip())}
-    <div class="scroller cats" role="tablist" aria-label="Categories">${SHOP_TABS.map(
-      ([id, l]) => `<button role="tab" class="cat" data-cat="${id}" aria-selected="${st.shopTab === id}">${l}</button>`,
-    ).join('')}</div>
+    ${header('Unlock Shop', `${owned} of ${items.length} ${label.toLowerCase()} items unlocked`, 'back', coinChip())}
+    <div class="scroller cats" role="tablist" aria-label="Categories">${tabs
+      .map(
+        ([id, l]) =>
+          `<button role="tab" class="cat ${isEventTab(id) ? `cat-${id}` : ''}" data-cat="${id}" aria-selected="${tab === id}">${l}</button>`,
+      )
+      .join('')}</div>
     <div class="shopgrid">${items.map(card).join('')}</div>
-    <p class="hint">Earn coins at the Order Counter: 10 to 40 for each order.</p>`;
+    <p class="hint">${note}</p>`;
 }
 
 // ---------- gallery ----------
@@ -1169,16 +1259,218 @@ function viewSettings() {
       )
       .join('')}</div>
     <button class="soft danger" id="resetBtn">Reset progress</button>
-    <p class="build">Coins: ${save.coins} · Orders served: ${save.completedOrders} · Unlocked: ${
-      save.unlocked.length - E.FREE_ITEM_IDS.length
-    } of 35</p>`;
+    <p class="build" id="versionLine">Version 1.1 · Coins: ${save.coins} · Orders served: ${save.completedOrders} · Unlocked: ${
+      E.REGULAR_LOCKED.filter((i) => owns(i.id)).length
+    } of ${E.REGULAR_LOCKED.length}</p>
+    ${
+      st.devTaps >= 5 || previewDate
+        ? `<div class="previewbox">
+        <b>Preview a date</b><small>For grown-ups: see a season before it starts. Anything opened while previewing is kept.</small>
+        <div class="seg five">${[
+          ['', 'Off'],
+          ['2026-12-03', '3 Dec'],
+          ['2026-12-08', '8 Dec'],
+          ['2026-12-24', '24 Dec'],
+          ['2027-01-05', '5 Jan'],
+        ]
+          .map(([v, l]) => `<button class="segbtn" data-preview="${v}" aria-pressed="${(previewDate ?? '') === v}">${l}</button>`)
+          .join('')}</div>
+      </div>`
+        : ''
+    }`;
+}
+
+// ---------- seasons: banners, advent calendar, birthday gift ----------
+
+const SEASON_ICON: Record<E.EventId, string> = {
+  christmas:
+    '<svg aria-hidden="true" width="30" height="34" viewBox="0 0 30 34"><path d="M15 1l7 10h-3l6 9h-3l6 9H2l6-9H5l6-9H8z" fill="#7FD49A"/><rect x="13" y="29" width="4" height="4" fill="#C98B55"/><circle cx="15" cy="3" r="2.5" fill="#FFD45C"/><circle cx="11" cy="15" r="1.6" fill="#E0304E"/><circle cx="19" cy="22" r="1.6" fill="#FFD45C"/><circle cx="10" cy="25" r="1.6" fill="#9AD7FF"/></svg>',
+  birthday:
+    '<svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect x="4" y="13" width="24" height="17" rx="2" fill="#FF8BD1"/><rect x="2" y="9" width="28" height="6" rx="2" fill="#F0527E"/><rect x="14" y="9" width="4" height="21" fill="#FFE15C"/><path d="M16 9c-3-6-10-5-7-1 1 1 4 1 7 1zm0 0c3-6 10-5 7-1-1 1-4 1-7 1z" fill="#FFE15C"/></svg>',
+};
+
+function readyDoors(a: E.ActiveEvent): number[] {
+  const t = today();
+  return (a.def.calendar ?? []).map((_, i) => i + 1).filter((n) => E.doorState(save, a, n, t) === 'ready');
+}
+
+function bannerHTML(a: E.ActiveEvent): string {
+  const id = a.def.id;
+  let title = '';
+  let sub = '';
+  if (id === 'christmas') {
+    const ready = readyDoors(a);
+    title = 'Christmas at Frosty Pop';
+    sub = ready.length
+      ? ready.length === 1
+        ? `Door ${ready[0]} is ready to open`
+        : `${ready.length} calendar doors to open`
+      : today().getMonth() === 11 && today().getDate() < 24
+        ? 'The next door opens tomorrow'
+        : 'Holiday orders pay +10 coins';
+  } else {
+    const g = E.giftState(save, a, today());
+    title = 'Happy birthday week!';
+    sub =
+      g === 'ready' ? 'Your birthday gift is ready to open' : g === 'locked' ? 'Your gift opens on 8 December' : 'Party orders pay +10 coins';
+  }
+  const urgent = sub.includes('ready') || sub.includes('to open');
+  return `<button class="banner ban-${id} ${urgent ? 'urgent' : ''}" data-event="${id}">
+    <span class="bi">${SEASON_ICON[id]}</span>
+    <span class="bt"><b>${title}</b><small>${sub}</small></span>
+    <span class="bd">${a.daysLeft} day${a.daysLeft === 1 ? '' : 's'} left</span>
+  </button>`;
+}
+
+function drawRewardIcon(c: CanvasRenderingContext2D, r: E.Reward, w: number, h: number) {
+  if (r.kind === 'item') {
+    drawItemPreview(c, r.id, w, h, reduceMotion);
+    return;
+  }
+  const rad = Math.min(w, h) * 0.32;
+  c.fillStyle = '#FFB52E';
+  c.strokeStyle = '#8A5A00';
+  c.lineWidth = Math.max(2, rad * 0.12);
+  c.beginPath();
+  c.arc(w / 2, h / 2 - rad * 0.15, rad, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  c.beginPath();
+  c.arc(w / 2, h / 2 - rad * 0.15, rad * 0.55, 0, Math.PI * 2);
+  c.stroke();
+  c.fillStyle = '#33223F';
+  c.font = `800 ${Math.round(rad * 0.75)}px 'Baloo 2', Nunito, sans-serif`;
+  c.textAlign = 'center';
+  c.fillText(`+${r.amount}`, w / 2, h / 2 + rad * 1.35);
+  c.textAlign = 'start';
+}
+
+function drawRewardCanvases(root: ParentNode, rewards: E.Reward[]) {
+  root.querySelectorAll<HTMLCanvasElement>('canvas[data-rw]').forEach((c) => {
+    const r = rewards[Number(c.dataset.rw)];
+    const x = sizeCanvas(c);
+    if (r && x) drawRewardIcon(x, r, c.clientWidth, c.clientHeight);
+  });
+}
+
+function showRewards(title: string, got: E.Reward[], after: () => void) {
+  modalEl.innerHTML = `<div class="sheet rewards" role="dialog" aria-modal="true" aria-labelledby="rwTitle">
+    <p id="rwTitle">${title}</p>
+    <div class="rwgrid ${got.length === 1 ? 'one' : ''}">${got
+      .map((r, i) => `<div class="rw"><canvas data-rw="${i}" aria-hidden="true"></canvas><span>${E.rewardName(r)}</span></div>`)
+      .join('')}</div>
+    <button class="big primary" id="mOk">Yay!</button>
+  </div>`;
+  modalEl.hidden = false;
+  (modalEl.querySelector('#mOk') as HTMLElement).onclick = () => {
+    modalEl.hidden = true;
+    modalEl.innerHTML = '';
+    after();
+  };
+  requestAnimationFrame(() => drawRewardCanvases(modalEl, got));
+}
+
+const activeById = (id: E.EventId) => seasons().find((a) => a.def.id === id);
+
+function viewEvent(): string {
+  const a = activeById(st.eventId);
+  if (!a) {
+    return `${header('See you next time', 'This season has finished', 'back')}
+      <div class="empty card"><p class="big-note">It’s over for this year</p><p>Everything you collected is yours to keep.</p></div>`;
+  }
+  if (a.def.id === 'christmas') {
+    const t = today();
+    const cal = a.def.calendar ?? [];
+    const doors = cal
+      .map((r, i) => {
+        const n = i + 1;
+        const state = E.doorState(save, a, n, t);
+        const label =
+          state === 'opened' ? `Door ${n}, opened: ${E.rewardName(r)}` : state === 'ready' ? `Door ${n}, ready to open` : `Door ${n}, opens on ${n} December`;
+        const inner =
+          state === 'opened'
+            ? `<canvas data-rw="${i}" aria-hidden="true"></canvas><small>${n}</small>`
+            : `<span class="dn">${n}</span>${state === 'locked' ? `<i>${ICON.lock}</i>` : ''}`;
+        return `<button class="door ${state}" data-door="${n}" aria-label="${label}">${inner}</button>`;
+      })
+      .join('');
+    return `
+      ${header('Advent calendar', `Christmas · ${a.daysLeft} day${a.daysLeft === 1 ? '' : 's'} left`, 'back', coinChip())}
+      <div class="advent">${doors}</div>
+      <button class="big primary" id="evShop">Christmas shop</button>
+      <p class="hint">A new door every day until the 24th. Missed one? Open it any time before 6 January.</p>`;
+  }
+  const g = E.giftState(save, a, today());
+  const rewards = a.def.gift?.rewards ?? [];
+  return `
+    ${header('Birthday week', `${a.daysLeft} day${a.daysLeft === 1 ? '' : 's'} left`, 'back', coinChip())}
+    <div class="stage card giftstage"><canvas id="cv" role="img" aria-label="${g === 'opened' ? 'An opened birthday gift' : 'A wrapped birthday gift'}"></canvas></div>
+    <p class="recipe">${g === 'opened' ? 'Happy birthday! Your gift is opened.' : g === 'ready' ? 'Happy birthday! Your gift is ready.' : 'Your gift opens on 8 December'}</p>
+    <div class="giftlist">${rewards
+      .map((r, i) => `<div class="rw"><canvas data-rw="${i}" aria-hidden="true"></canvas><span>${E.rewardName(r)}</span></div>`)
+      .join('')}</div>
+    <button class="big primary" id="giftBtn" ${g === 'ready' ? '' : 'aria-disabled="true"'}>${g === 'opened' ? 'Opened' : 'Open your gift'}</button>`;
+}
+
+function drawGift(t: number) {
+  if (!ctx) return;
+  const c = ctx;
+  const a = activeById('birthday');
+  const opened = a ? E.giftState(save, a, today()) === 'opened' : false;
+  drawBackground(c, 'party', cssW, cssH, t, reduceMotion);
+  const bw = Math.min(cssW * 0.5, cssH * 0.55);
+  const x = (cssW - bw) / 2;
+  const y = cssH * 0.88 - bw * 0.8;
+  const wob = opened || reduceMotion ? 0 : Math.sin(t * 6) * 0.04 * (Math.sin(t * 1.3) > 0.6 ? 1 : 0);
+  c.save();
+  c.translate(cssW / 2, y + bw * 0.8);
+  c.rotate(wob);
+  c.translate(-cssW / 2, -(y + bw * 0.8));
+  c.fillStyle = '#FF8BD1';
+  c.fillRect(x, y + bw * 0.2, bw, bw * 0.6);
+  c.fillStyle = '#FFE15C';
+  c.fillRect(x + bw * 0.44, y + bw * 0.2, bw * 0.12, bw * 0.6);
+  c.save();
+  if (opened) {
+    c.translate(x + bw, y + bw * 0.2);
+    c.rotate(0.5);
+    c.translate(-(x + bw), -(y + bw * 0.2));
+    c.translate(bw * 0.1, -bw * 0.25);
+  }
+  c.fillStyle = '#F0527E';
+  c.fillRect(x - bw * 0.05, y + bw * 0.06, bw * 1.1, bw * 0.17);
+  c.fillStyle = '#FFE15C';
+  c.fillRect(x + bw * 0.44, y + bw * 0.06, bw * 0.12, bw * 0.17);
+  c.beginPath();
+  c.ellipse(x + bw * 0.38, y + bw * 0.02, bw * 0.12, bw * 0.06, -0.4, 0, Math.PI * 2);
+  c.ellipse(x + bw * 0.62, y + bw * 0.02, bw * 0.12, bw * 0.06, 0.4, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+  c.restore();
+  if (opened && !reduceMotion) {
+    const cols = ['#F0527E', '#FFC93C', '#4F63D8', '#8BD14E', '#9B59D0'];
+    for (let k = 0; k < 24; k++) {
+      const p = (t * 0.25 + k / 24) % 1;
+      c.fillStyle = cols[k % cols.length];
+      c.globalAlpha = 1 - p;
+      c.fillRect(cssW / 2 + Math.sin(k * 2.3) * bw * 0.7 * p, y + bw * 0.2 - p * cssH * 0.5, 6, 6);
+    }
+    c.globalAlpha = 1;
+  }
 }
 
 // ---------- order counter ----------
 
+function newOrder(): E.Order {
+  return E.generateOrder(Math.random, save, newId(), seasons(), today());
+}
+
 function ensureOrder(): E.Order {
+  // a season starting (or ending) swaps a waiting order for one that fits
+  const wantEvent = seasons()[0]?.def.id;
+  if (st.order && !orderInProgress(st.order) && st.order.event !== wantEvent) st.order = null;
   if (!st.order) {
-    st.order = E.generateOrder(Math.random, save, newId());
+    st.order = newOrder();
     commit();
   }
   return st.order;
@@ -1198,7 +1490,7 @@ function viewCounter() {
   return `
     ${header('Order Counter', `${n} order${n === 1 ? '' : 's'} served`, 'back', coinChip())}
     <div class="stage card shop"><canvas id="cv" role="img" aria-label="${o.customerId} is waiting at the counter"></canvas>
-      <p class="bubble"><b>${o.customerId}:</b> Can I have a ${o.name}, please?</p></div>
+      <p class="bubble"><b>${o.customerId}:</b> ${o.customerId === 'Santa' ? 'Ho ho ho! ' : ''}Can I have a ${o.name}, please?</p></div>
     ${orderCardHTML(o)}
     <div class="toggle">
       <span><b>Expert orders</b><small>4 layers, each within 5</small></span>
@@ -1257,7 +1549,7 @@ function viewOrderResult(d: E.Draft, o: E.Order) {
     <div class="stage card scene small"><canvas id="cv" role="img" aria-label="${describe(d)}"></canvas></div>
     <div class="scorecard">
       <div class="stars" role="img" aria-label="${ev.stars} of 3 stars">${[1, 2, 3].map((n) => ICON.star(ev.stars >= n)).join('')}</div>
-      <p class="total">${ev.score} points <span class="earned">${ICON.coin}+${ev.coins}</span></p>
+      <p class="total">${ev.score} points <span class="earned">${ICON.coin}+${ev.coins + (o.bonus ?? 0)}</span></p>
       <ul class="crit">${rows}</ul>
     </div>
     <button class="link" id="saveBtn">Save to Gallery</button>
@@ -1278,7 +1570,7 @@ function retryOrder() {
 }
 
 function nextOrder() {
-  st.order = E.generateOrder(Math.random, save, newId());
+  st.order = newOrder();
   st.draft = null;
   commit();
   go('counter');
@@ -1380,7 +1672,7 @@ function drawResult(t: number, dt: number) {
   const o = currentOrder();
   if (o) {
     const ev = E.evaluate(d, o);
-    drawCustomer(c, { x: cssW * 0.56, y: cssH * 0.28, w: cssW * 0.4, h: cssH * 0.72 }, o.customerId, moodFor(ev.stars), t, reduceMotion);
+    drawCustomer(c, { x: cssW * 0.56, y: cssH * 0.28, w: cssW * 0.4, h: cssH * 0.72 }, o.customerId, moodFor(ev.stars), t, reduceMotion, hatToday());
   }
   const r = resultRect();
   drawPopStick(c, r, d);
@@ -1447,6 +1739,12 @@ const bind: Record<Screen, () => void> = {
     });
     softTap($('#counterBtn') as HTMLElement, () => go('counter'));
     softTap($('#settingsBtn') as HTMLElement, () => go('settings'));
+    app.querySelectorAll<HTMLElement>('[data-event]').forEach((b) =>
+      softTap(b, () => {
+        st.eventId = b.dataset.event as E.EventId;
+        go('event');
+      }),
+    );
     softTap($('#galleryBtn') as HTMLElement, () => go('gallery'));
     softTap($('#shopBtn') as HTMLElement, () => go('shop'));
   },
@@ -1455,7 +1753,7 @@ const bind: Record<Screen, () => void> = {
     softTap($('[data-act="back"]') as HTMLElement, () => go('home'));
     app.querySelectorAll<HTMLElement>('[data-cat]').forEach((b) =>
       softTap(b, () => {
-        st.shopTab = b.dataset.cat as E.Category;
+        st.shopTab = b.dataset.cat as ShopTab;
         S.tick();
         go('shop');
       }),
@@ -1490,8 +1788,75 @@ const bind: Record<Screen, () => void> = {
     });
   },
 
+  event() {
+    softTap($('[data-act="back"]') as HTMLElement, () => go('home'));
+    const a = activeById(st.eventId);
+    if (!a) return;
+    const cal = a.def.calendar ?? [];
+    app.querySelectorAll<HTMLElement>('[data-door]').forEach((b) =>
+      softTap(b, () => {
+        const n = Number(b.dataset.door);
+        const state = E.doorState(save, a, n, today());
+        if (state === 'opened') return flash(`Door ${n}: ${E.rewardName(cal[n - 1])}`);
+        const r = E.openDoor(save, a, n, today());
+        if (!r.ok) {
+          flash(r.reason);
+          S.nope();
+          return;
+        }
+        save = r.save;
+        commit();
+        S.chime();
+        haptic(20);
+        showRewards(`Door ${n}`, r.got, () => go('event'));
+      }),
+    );
+    const shop = $('#evShop');
+    if (shop)
+      softTap(shop, () => {
+        st.shopTab = 'christmas';
+        go('shop');
+      });
+    const gift = $('#giftBtn');
+    if (gift)
+      softTap(gift, () => {
+        const r = E.openGift(save, a, today());
+        if (!r.ok) {
+          flash(r.reason);
+          S.nope();
+          return;
+        }
+        save = r.save;
+        commit();
+        S.chime();
+        haptic(30);
+        showRewards('Happy birthday!', r.got, () => go('event'));
+      });
+    requestAnimationFrame(() => drawRewardCanvases(app, a.def.calendar ?? a.def.gift?.rewards ?? []));
+  },
+
   settings() {
     softTap($('[data-act="back"]') as HTMLElement, () => go('home'));
+    softTap($('#versionLine') as HTMLElement, () => {
+      st.devTaps++;
+      if (st.devTaps === 5) go('settings');
+    });
+    app.querySelectorAll<HTMLElement>('[data-preview]').forEach((b) =>
+      softTap(b, () => {
+        const v = b.dataset.preview || null;
+        previewDate = v;
+        try {
+          if (v) localStorage.setItem(PREVIEW_KEY, v);
+          else localStorage.removeItem(PREVIEW_KEY);
+        } catch {
+          /* ignore */
+        }
+        if (st.order && !orderInProgress(st.order)) st.order = null;
+        commit();
+        go('settings');
+        flash(v ? `Previewing ${b.textContent}` : 'Back to today');
+      }),
+    );
     app.querySelectorAll<HTMLElement>('[data-setting]').forEach((b) =>
       softTap(b, () => {
         const key = b.dataset.setting as keyof E.Settings;
@@ -1529,7 +1894,7 @@ const bind: Record<Screen, () => void> = {
       save = { ...save, settings: { ...save.settings, expert } };
       const o = ensureOrder();
       if (!orderInProgress(o)) {
-        st.order = E.generateOrder(Math.random, save, newId());
+        st.order = newOrder();
         commit();
         go('counter');
         flash(expert ? 'Expert orders are on' : 'Expert orders are off');
@@ -1888,7 +2253,8 @@ function frame(now: number) {
   if (ctx && cssW > 0) {
     ctx.clearRect(0, 0, cssW, cssH);
     if (st.screen === 'home') drawHome(t);
-    if (st.screen === 'counter' && st.order) drawShop(ctx, cssW, cssH, st.order.customerId, 'waiting', t, reduceMotion);
+    if (st.screen === 'event' && st.eventId === 'birthday') drawGift(t);
+    if (st.screen === 'counter' && st.order) drawShop(ctx, cssW, cssH, st.order.customerId, 'waiting', t, reduceMotion, hatToday());
     if (st.screen === 'pour' && st.draft) {
       const p = Math.min(1, (now - st.stickAnimStart) / 420);
       const eased = 1 - (1 - p) ** 3;

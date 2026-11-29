@@ -12,6 +12,9 @@ export interface Order {
   coverage: Coverage;
   toppingIds: string[];
   expert: boolean;
+  /** Seasonal orders pay extra coins on top of the stars. */
+  bonus?: number;
+  event?: string;
 }
 
 export type CriterionKey = 'mould' | 'flavours' | 'proportions' | 'coating' | 'toppings';

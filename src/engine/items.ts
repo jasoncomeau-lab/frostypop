@@ -17,7 +17,13 @@ export interface Item {
   colour: string;
   cost: number;
   free: boolean;
+  /** Seasonal items can only be got while their event is on, and are kept forever. */
+  event?: EventId;
+  /** Only given as an event gift (advent door, birthday box); never sold. */
+  giftOnly?: boolean;
 }
+
+export type EventId = 'christmas' | 'birthday';
 
 export const PRICES: Record<Category, number> = {
   flavour: 50,
@@ -146,10 +152,59 @@ export const ITEMS: Item[] = [
     [
       ['snowy-night', 'Snowy night', '#2E3A66'],
       ['candy-land', 'Candy land', '#FFD6EC'],
-      ['christmas', 'Christmas', '#2F6B4A'],
     ],
   ),
 ];
+
+function seasonal(event: EventId, category: Category, rows: Row[], giftOnly = false): Item[] {
+  return rows.map(([id, name, colour]) => ({
+    id,
+    category,
+    name,
+    colour,
+    cost: giftOnly ? 0 : PRICES[category],
+    free: false,
+    event,
+    ...(giftOnly ? { giftOnly: true } : {}),
+  }));
+}
+
+/** Christmas and birthday items. */
+export const SEASONAL_ITEMS: Item[] = [
+  // Christmas: in the Christmas shop tab and the advent calendar
+  ...seasonal('christmas', 'flavour', [
+    ['candy-cane', 'Candy Cane', '#F7F3F0'],
+    ['gingerbread', 'Gingerbread', '#B5703A'],
+    ['pavlova', 'Pavlova', '#FFF4E2'],
+  ]),
+  ...seasonal('christmas', 'topping', [
+    ['mini-candy-canes', 'Mini candy canes', '#D62246'],
+    ['holly', 'Holly', '#2F8F4E'],
+    ['snowflake-sprinkles', 'Snowflake sprinkles', '#CFEFFF'],
+  ]),
+  ...seasonal('christmas', 'stick', [['candy-cane-stick', 'Candy cane', '#D62246']]),
+  ...seasonal('christmas', 'background', [['christmas', 'Christmas', '#2F6B4A']]),
+  // Christmas: only behind advent calendar doors
+  ...seasonal(
+    'christmas',
+    'face',
+    [
+      ['santa-hat', 'Santa hat', '#D62246'],
+      ['antlers', 'Reindeer antlers', '#8A5A3B'],
+      ['bauble', 'Bauble', '#4F63D8'],
+    ],
+    true,
+  ),
+  ...seasonal('christmas', 'mould', [['tree', 'Christmas tree', '#2F8F4E']], true),
+  ...seasonal('christmas', 'background', [['beach-christmas', 'Beach Christmas', '#9FDDF3']], true),
+  // Birthday: all inside the birthday gift box
+  ...seasonal('birthday', 'flavour', [['birthday-cake', 'Birthday Cake', '#FFE8B8']], true),
+  ...seasonal('birthday', 'topping', [['confetti', 'Confetti', '#FF8BD1']], true),
+  ...seasonal('birthday', 'face', [['crown', 'Birthday crown', '#E8C24A']], true),
+  ...seasonal('birthday', 'background', [['party', 'Party', '#FFE3F1']], true),
+];
+
+ITEMS.push(...SEASONAL_ITEMS);
 
 const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
 
@@ -166,5 +221,12 @@ export function hasItem(id: string): boolean {
 export function itemsIn(category: Category): Item[] {
   return ITEMS.filter((i) => i.category === category);
 }
+
+/** The year-round catalogue (no seasonal items). */
+export function regularItemsIn(category: Category): Item[] {
+  return ITEMS.filter((i) => i.category === category && !i.event);
+}
+
+export const REGULAR_LOCKED: Item[] = ITEMS.filter((i) => !i.free && !i.event);
 
 export const FREE_ITEM_IDS: string[] = ITEMS.filter((i) => i.free).map((i) => i.id);
