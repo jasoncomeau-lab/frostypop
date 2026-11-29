@@ -1,0 +1,17 @@
+{
+  "name": "frosty-pop-studio",
+  "version": "1.0.0",
+  "description": "A casual ice pop making game: pour, freeze, decorate, serve.",
+  "scripts": {
+    "test": "node --test test/engine.test.ts",
+    "typecheck": "tsc -p .",
+    "build": "node build.mjs"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.24.2",
+    "typescript": "^5.9.3"
+  },
+  "private": true
+}

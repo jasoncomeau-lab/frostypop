@@ -1,0 +1,460 @@
+// Canvas drawing. Reads drafts, never changes them.
+
+import { item, mouldShape, totalUnits, MOULD_UNITS, type Draft } from '../engine/index.ts';
+import { drawTopping, isFace } from './toppings.ts';
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const INK = '#33223F';
+const MOULD_LINE = '#7FB3C8';
+
+/** Fit a mould's silhouette inside a box. */
+export function fitPop(mouldId: string, box: Box, fill = 0.8, maxW = 0.75): Box {
+  const { aspect } = mouldShape(mouldId);
+  let h = box.h * fill;
+  let w = h * aspect;
+  if (w > box.w * maxW) {
+    w = box.w * maxW;
+    h = w / aspect;
+  }
+  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
+}
+
+/** Screen y for a pop-space y. In the mould the pop is upside down. */
+const sy = (r: Box, py: number, flip: boolean) => (flip ? r.y + (1 - py) * r.h : r.y + py * r.h);
+
+export function tracePoly(ctx: CanvasRenderingContext2D, mouldId: string, r: Box, flip: boolean) {
+  const poly = mouldShape(mouldId).poly;
+  ctx.beginPath();
+  poly.forEach(([px, py], i) => {
+    const X = r.x + px * r.w;
+    const Y = sy(r, py, flip);
+    if (i === 0) ctx.moveTo(X, Y);
+    else ctx.lineTo(X, Y);
+  });
+  ctx.closePath();
+}
+
+function hash(n: number): number {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+function drawLayers(
+  ctx: CanvasRenderingContext2D,
+  d: Draft,
+  r: Box,
+  flip: boolean,
+  wave: { t: number; on: boolean },
+) {
+  let cum = 0;
+  d.layers.forEach((layer, i) => {
+    const a = cum / MOULD_UNITS;
+    cum += layer.units;
+    const b = cum / MOULD_UNITS;
+    const y1 = sy(r, b, flip);
+    const y2 = sy(r, a, flip);
+    const top = Math.min(y1, y2);
+    const bottom = Math.max(y1, y2);
+    const colour = item(layer.flavourId).colour;
+    const isLast = i === d.layers.length - 1;
+
+    ctx.fillStyle = colour;
+    if (flip && isLast && wave.on) {
+      ctx.beginPath();
+      ctx.moveTo(r.x - 4, bottom + 1);
+      for (let x = 0; x <= r.w + 8; x += 6) {
+        ctx.lineTo(r.x - 4 + x, top + Math.sin(x / 14 + wave.t * 9) * 2.5);
+      }
+      ctx.lineTo(r.x + r.w + 4, bottom + 1);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillRect(r.x - 4, top, r.w + 8, bottom - top + 1);
+    }
+
+    if (layer.flavourId === 'candy') {
+      const dots = ['#FFFFFF', '#FFE15C', '#5568D8', '#8BD14E'];
+      const n = Math.round((bottom - top) * r.w * 0.004);
+      for (let k = 0; k < n; k++) {
+        ctx.fillStyle = dots[k % dots.length];
+        const x = r.x + hash(k + i * 97) * r.w;
+        const y = top + 3 + hash(k * 3.1 + i) * Math.max(0, bottom - top - 6);
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1.5, r.w * 0.018), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // a soft seam between layers
+    if (i > 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(r.x - 4, flip ? bottom - 1.5 : top - 1, r.w + 8, 2.5);
+    }
+  });
+}
+
+function drawGloss(ctx: CanvasRenderingContext2D, r: Box, alpha: number) {
+  ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+  const gw = Math.max(5, r.w * 0.09);
+  const gx = r.x + r.w * 0.16;
+  const gy = r.y + r.h * 0.12;
+  const gh = r.h * 0.7;
+  ctx.beginPath();
+  ctx.roundRect(gx, gy, gw, gh, gw / 2);
+  ctx.fill();
+}
+
+export function drawStick(
+  ctx: CanvasRenderingContext2D,
+  stickId: string,
+  cx: number,
+  top: number,
+  bottom: number,
+  w: number,
+) {
+  const x = cx - w / 2;
+  const h = bottom - top;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, top, w, h, w / 2);
+  ctx.fillStyle = stickId === 'gold' ? '#E8C24A' : stickId === 'glitter' ? '#C9B6F2' : '#E8BE86';
+  ctx.fill();
+  ctx.clip();
+  if (stickId === 'striped') {
+    ctx.fillStyle = '#F0527E';
+    for (let y = top - w; y < bottom; y += w * 1.1) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + w, y - w * 0.6);
+      ctx.lineTo(x + w, y - w * 0.6 + w * 0.45);
+      ctx.lineTo(x, y + w * 0.45);
+      ctx.fill();
+    }
+  } else if (stickId === 'polka') {
+    ctx.fillStyle = '#5568D8';
+    for (let y = top + w * 0.6, k = 0; y < bottom; y += w * 0.9, k++) {
+      ctx.beginPath();
+      ctx.arc(cx + (k % 2 ? w * 0.18 : -w * 0.18), y, w * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (stickId === 'rainbow') {
+    const bands = ['#F0527E', '#FF8A2B', '#FFE15C', '#8BD14E', '#5568D8', '#9B59D0'];
+    bands.forEach((c, k) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(x, top + (h * k) / bands.length, w, h / bands.length + 1);
+    });
+  } else if (stickId === 'gold' || stickId === 'glitter') {
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    for (let k = 0; k < h / 4; k++) {
+      ctx.fillRect(x + hash(k) * w, top + hash(k + 50) * h, 1.6, 1.6);
+    }
+  } else {
+    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+    ctx.fillRect(cx + w * 0.15, top, w * 0.2, h);
+  }
+  ctx.restore();
+}
+
+export interface MouldScene {
+  t: number;
+  pouringFlavour: string | null;
+  stickProgress: number; // 0 = above, 1 = fully in
+  frost: number; // 0..1
+  canvasTop: number;
+}
+
+/** The mould, upside down, with its liquid layers. Returns the pop's box. */
+export function drawMould(ctx: CanvasRenderingContext2D, box: Box, d: Draft, s: MouldScene): Box {
+  const r = fitPop(d.mouldId, { ...box, y: box.y + box.h * 0.08, h: box.h * 0.9 }, 0.8, 0.62);
+  const lw = Math.max(3, r.w * 0.03);
+
+  // tray shadow
+  ctx.fillStyle = 'rgba(51,34,63,0.08)';
+  ctx.beginPath();
+  ctx.ellipse(r.x + r.w / 2, r.y + r.h + lw * 3, r.w * 0.7, lw * 2.4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // stick (behind the mould and liquid)
+  if (d.stickInserted || s.stickProgress < 1) {
+    const sw = Math.min(22, Math.max(10, r.w * 0.16));
+    const len = r.h * 0.62;
+    const lift = (1 - s.stickProgress) * r.h * 0.5;
+    if (d.stickInserted) {
+      drawStick(ctx, d.stickId, r.x + r.w / 2, r.y - len * 0.6 - lift, r.y + len * 0.4 - lift, sw);
+    }
+  }
+
+  // body
+  ctx.lineJoin = 'round';
+  tracePoly(ctx, d.mouldId, r, true);
+  ctx.fillStyle = 'rgba(233,247,251,0.9)';
+  ctx.fill();
+
+  ctx.save();
+  tracePoly(ctx, d.mouldId, r, true);
+  ctx.clip();
+  drawLayers(ctx, d, r, true, { t: s.t, on: !!s.pouringFlavour });
+  if (s.frost > 0) {
+    ctx.fillStyle = `rgba(255,255,255,${0.6 * s.frost})`;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+  }
+  drawGloss(ctx, r, 0.45);
+  ctx.restore();
+
+  tracePoly(ctx, d.mouldId, r, true);
+  ctx.strokeStyle = MOULD_LINE;
+  ctx.lineWidth = lw;
+  ctx.stroke();
+
+  // the open end, where we pour and the stick goes in
+  const neckW = Math.max(34, r.w * 0.38);
+  ctx.beginPath();
+  ctx.roundRect(r.x + (r.w - neckW) / 2, r.y - lw * 2.2, neckW, lw * 2.6, lw * 1.3);
+  ctx.fillStyle = '#BFE0EC';
+  ctx.fill();
+  ctx.strokeStyle = MOULD_LINE;
+  ctx.lineWidth = lw * 0.7;
+  ctx.stroke();
+
+  // fill marks
+  ctx.font = `800 ${Math.round(Math.max(11, r.w * 0.075))}px Nunito, system-ui, sans-serif`;
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = '#4F4060';
+  ctx.fillStyle = '#4F4060';
+  ctx.lineWidth = 2;
+  for (const u of [25, 50, 75]) {
+    const y = r.y + (1 - u / 100) * r.h;
+    const x = r.x + r.w + lw * 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 9, y);
+    ctx.stroke();
+    ctx.fillText(String(u), x + 13, y);
+  }
+
+  // the stream while pouring
+  if (s.pouringFlavour) {
+    const surface = r.y + (1 - totalUnits(d) / MOULD_UNITS) * r.h;
+    const cx = r.x + r.w / 2 + Math.sin(s.t * 23) * 1.2;
+    const w = Math.max(7, r.w * 0.06);
+    ctx.fillStyle = item(s.pouringFlavour).colour;
+    ctx.beginPath();
+    ctx.roundRect(cx - w / 2, s.canvasTop, w, surface - s.canvasTop + 2, w / 2);
+    ctx.fill();
+    for (let k = 0; k < 3; k++) {
+      const p = (s.t * 3 + k / 3) % 1;
+      ctx.beginPath();
+      ctx.arc(cx + (k - 1) * w * 1.4 * p, surface - 10 * Math.sin(p * Math.PI), w * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  return r;
+}
+
+/** How far a pop's stick reaches below the pop, as a share of the pop's height. */
+export const STICK_BELOW = 0.38;
+
+/** Where to draw an upright pop (and its stick) so both fit in a box. */
+export function popRect(mouldId: string, box: Box, maxW = 0.6): Box {
+  const r = fitPop(mouldId, { ...box, h: box.h / (1 + STICK_BELOW) }, 1, maxW);
+  return { ...r, y: box.y + (box.h - r.h * (1 + STICK_BELOW)) / 2 };
+}
+
+export function drawPopStick(ctx: CanvasRenderingContext2D, r: Box, d: Draft) {
+  const sw = Math.min(26, Math.max(8, r.w * 0.17));
+  drawStick(ctx, d.stickId, r.x + r.w / 2, r.y + r.h * 0.7, r.y + r.h * (1 + STICK_BELOW), sw);
+}
+
+function drawCoating(ctx: CanvasRenderingContext2D, r: Box, d: Draft) {
+  if (d.coverage === 'none' || !d.coatingId) return;
+  const colour = item(d.coatingId).colour;
+  const edge = r.y + (d.coverage === 'half' ? 0.5 : 0.93) * r.h;
+  const dw = r.w / 8;
+  ctx.fillStyle = colour;
+  ctx.fillRect(r.x - 6, r.y - 6, r.w + 12, edge - r.y + 6);
+  for (let k = 0; k < 7; k++) {
+    const x = r.x + ((k + 0.5) / 7) * r.w;
+    const len = r.h * (0.02 + 0.07 * hash(k + 11));
+    ctx.beginPath();
+    ctx.roundRect(x - dw / 2, edge - dw / 2, dw, len + dw / 2, dw / 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x + r.w / 14, edge, dw * 0.45, 0, Math.PI);
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.fillRect(r.x + r.w * 0.62, r.y, r.w * 0.06, edge - r.y);
+}
+
+/** The finished pop, right way up, with coating and toppings. */
+export function drawPop(ctx: CanvasRenderingContext2D, r: Box, d: Draft, opts: { stick?: boolean } = {}) {
+  if (opts.stick !== false) drawPopStick(ctx, r, d);
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  tracePoly(ctx, d.mouldId, r, false);
+  ctx.clip();
+  drawLayers(ctx, d, r, false, { t: 0, on: false });
+  drawCoating(ctx, r, d);
+  // frosted surface
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  for (let k = 0; k < 70; k++) {
+    ctx.fillRect(r.x + hash(k) * r.w, r.y + hash(k + 200) * r.h, 1.8, 1.8);
+  }
+  drawGloss(ctx, r, 0.4);
+  d.toppings.forEach((t, i) => {
+    if (!isFace(t.id)) drawTopping(ctx, t, r, i);
+  });
+  ctx.restore();
+
+  tracePoly(ctx, d.mouldId, r, false);
+  ctx.strokeStyle = 'rgba(51,34,63,0.14)';
+  ctx.lineWidth = Math.max(2, r.w * 0.02);
+  ctx.stroke();
+
+  d.toppings.forEach((t, i) => {
+    if (isFace(t.id)) drawTopping(ctx, t, r, i);
+  });
+}
+
+/** Scene behind the finished pop. */
+export function drawBackground(
+  ctx: CanvasRenderingContext2D,
+  id: string,
+  W: number,
+  H: number,
+  t: number,
+  still: boolean,
+) {
+  switch (id) {
+    case 'beach': {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#9FDDF3');
+      g.addColorStop(0.6, '#E6F7FC');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#FFD45C';
+      ctx.beginPath();
+      ctx.arc(W * 0.82, H * 0.14, Math.min(W, H) * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#5DBFE0';
+      ctx.fillRect(0, H * 0.66, W, H * 0.1);
+      ctx.fillStyle = '#F6DFA8';
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.78);
+      ctx.quadraticCurveTo(W / 2, H * 0.72, W, H * 0.78);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.fill();
+      break;
+    }
+    case 'snowy-night': {
+      ctx.fillStyle = '#2E3A66';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#FFFFFF';
+      for (let k = 0; k < 40; k++) {
+        const y = (hash(k) * H + (still ? 0 : t * 20 * (0.5 + hash(k + 9)))) % H;
+        ctx.beginPath();
+        ctx.arc(hash(k + 40) * W, y, 1 + hash(k + 80) * 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#E9F1FF';
+      ctx.fillRect(0, H * 0.84, W, H * 0.16);
+      break;
+    }
+    case 'candy-land': {
+      ctx.fillStyle = '#FFD6EC';
+      ctx.fillRect(0, 0, W, H);
+      const cols = ['#FF8BD1', '#9AD7FF', '#FFE15C', '#B5E04A'];
+      for (let k = 0; k < 14; k++) {
+        ctx.fillStyle = cols[k % 4];
+        ctx.globalAlpha = 0.5;
+        ctx.beginPath();
+        ctx.arc(hash(k + 3) * W, hash(k + 30) * H * 0.8, 6 + hash(k) * 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#FFB3DA';
+      ctx.fillRect(0, H * 0.84, W, H * 0.16);
+      break;
+    }
+    case 'christmas': {
+      ctx.fillStyle = '#2F6B4A';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#1F4A33';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.12);
+      ctx.quadraticCurveTo(W / 2, H * 0.24, W, H * 0.12);
+      ctx.stroke();
+      const lights = ['#FFD45C', '#E0304E', '#9AD7FF', '#FF8BD1'];
+      for (let k = 0; k < 9; k++) {
+        const x = ((k + 0.5) / 9) * W;
+        const y = H * 0.12 + Math.sin((x / W) * Math.PI) * H * 0.06 + 6;
+        const on = still || Math.floor(t * 2 + k) % 3 !== 0;
+        ctx.fillStyle = on ? lights[k % 4] : '#4C7A60';
+        ctx.beginPath();
+        ctx.ellipse(x, y, 5, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#F4F7F2';
+      ctx.fillRect(0, H * 0.84, W, H * 0.16);
+      break;
+    }
+    default: {
+      // pastel kitchen
+      ctx.fillStyle = '#E8F7F0';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(127,179,160,0.25)';
+      ctx.lineWidth = 2;
+      const tile = 44;
+      for (let x = tile; x < W; x += tile) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, H * 0.8);
+        ctx.stroke();
+      }
+      for (let y = tile; y < H * 0.8; y += tile) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(W, y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#F3E3D0';
+      ctx.fillRect(0, H * 0.8, W, H * 0.2);
+      ctx.fillStyle = '#E6CFB3';
+      ctx.fillRect(0, H * 0.8, W, 6);
+    }
+  }
+}
+
+/** A plain silhouette for the mould picker. */
+export function drawSilhouette(
+  ctx: CanvasRenderingContext2D,
+  mouldId: string,
+  box: Box,
+  fill: string,
+) {
+  const r = fitPop(mouldId, box, 0.82, 0.82);
+  ctx.lineJoin = 'round';
+  tracePoly(ctx, mouldId, r, false);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.save();
+  tracePoly(ctx, mouldId, r, false);
+  ctx.clip();
+  drawGloss(ctx, r, 0.45);
+  ctx.restore();
+  tracePoly(ctx, mouldId, r, false);
+  ctx.strokeStyle = INK;
+  ctx.globalAlpha = 0.18;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}

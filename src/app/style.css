@@ -1,0 +1,1178 @@
+/*
+VOICE: playful, glossy, calm — a toy you hold in one hand
+IDEA: a pastel ice pop shop counter; every control is a chunky candy button
+PICTURE: the mould, freezer and finished pop, drawn large on canvas
+COLOUR and TYPE: mint ground, berry pink action, plum ink · Baloo 2 + Nunito
+LAYOUT: one portrait column, picture in the middle, thumb controls at the bottom
+*/
+:root {
+  color-scheme: light;
+  --bg: #ddf3ea;
+  --ink: #33223f;
+  --ink-2: #4f4060;
+  --card: #ffffff;
+  --edge: #b9dccd;
+  --pink: #c4265a;
+  --pink-deep: #8e1840;
+  --plum: #33223f;
+  --cream: #fff3d6;
+  --off: #ede8f1;
+  --off-ink: #5a4c68;
+  --focus: #4f63d8;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font: 700 16px/1.35 Nunito, system-ui, sans-serif;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#app {
+  height: 100dvh;
+  max-width: 440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(env(safe-area-inset-top), 14px) 16px max(env(safe-area-inset-bottom), 14px);
+  overflow-y: auto;
+}
+#app[data-screen='tada'] {
+  background: linear-gradient(#ddf3ea, #fff1cf);
+}
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible,
+h1:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+h1:focus {
+  outline: none;
+}
+h1,
+h2,
+.big,
+.plus {
+  font-family: 'Baloo 2', Nunito, system-ui, sans-serif;
+}
+
+/* header */
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+}
+.ttl {
+  text-align: center;
+}
+.ttl h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.05;
+  font-weight: 800;
+}
+.ttl p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.round,
+.spacer {
+  width: 48px;
+  height: 48px;
+  flex: none;
+}
+.round {
+  border-radius: 24px;
+  background: var(--card);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 0 var(--edge);
+}
+.chip {
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 24px;
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 800 20px 'Baloo 2', sans-serif;
+  box-shadow: 0 3px 0 var(--edge);
+}
+
+/* home */
+.brand {
+  text-align: center;
+  flex: none;
+}
+.brand h1 {
+  margin: 0;
+  font-size: 46px;
+  line-height: 0.95;
+  font-weight: 800;
+  color: var(--pink);
+}
+.brand p {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-size: 15px;
+}
+.build {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.link {
+  background: none;
+  color: var(--pink-deep);
+  text-decoration: underline;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* picture area */
+.stage {
+  flex: 1 1 auto;
+  min-height: 200px;
+  position: relative;
+}
+.stage.card {
+  background: var(--card);
+  border-radius: 28px;
+  box-shadow: 0 4px 0 var(--edge);
+}
+.stage.freezer {
+  background: transparent;
+  box-shadow: none;
+  touch-action: none;
+}
+.stage.kitchen {
+  background: #fffaf0;
+  box-shadow: 0 4px 0 #ebd49a;
+}
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* buttons */
+.big {
+  width: 100%;
+  min-height: 64px;
+  border-radius: 32px;
+  font-size: 24px;
+  font-weight: 800;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.big small {
+  font: 700 13px Nunito, sans-serif;
+  margin-top: 3px;
+  opacity: 0.85;
+}
+.primary {
+  background: var(--pink);
+  color: #fff;
+  box-shadow: 0 5px 0 var(--pink-deep);
+}
+.dark {
+  background: var(--plum);
+  color: #fff;
+  box-shadow: 0 5px 0 #1d1325;
+}
+.primary:active,
+.dark:active,
+.primary.held {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--pink-deep);
+}
+.soft {
+  min-height: 48px;
+  border-radius: 24px;
+  background: var(--card);
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 var(--edge);
+}
+.soft:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--edge);
+}
+[aria-disabled='true'].primary,
+[aria-disabled='true'].soft,
+[aria-disabled='true'].plus {
+  background: var(--off);
+  color: var(--off-ink);
+  box-shadow: none;
+  outline: 2px dashed #9d92a8;
+  outline-offset: -2px;
+  transform: none;
+}
+.dark[aria-disabled='true'] {
+  background: #5a4c68;
+  box-shadow: none;
+}
+.row2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  flex: none;
+}
+.row2 .big {
+  min-height: 56px;
+  font-size: 22px;
+}
+
+/* mould picker */
+.panel {
+  background: var(--card);
+  border-radius: 24px;
+  padding: 12px;
+  box-shadow: 0 4px 0 var(--edge);
+  flex: none;
+}
+.panel h2 {
+  margin: 0 0 8px 4px;
+  font-size: 19px;
+  line-height: 1;
+}
+.tiles {
+  display: grid;
+  gap: 8px;
+}
+.tiles.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tiles.six {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.tile {
+  position: relative;
+  border-radius: 18px;
+  background: #f6f2f8;
+  padding: 6px 4px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 800;
+  border: 3px solid transparent;
+}
+.tile canvas {
+  width: 100%;
+  height: 58px;
+}
+.tile.stick canvas {
+  height: 52px;
+}
+.tile[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--cream);
+}
+.tile[aria-disabled='true'] {
+  color: var(--off-ink);
+}
+.tile em {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-style: normal;
+  font-size: 11px;
+  background: var(--card);
+  border-radius: 10px;
+  padding: 1px 5px 1px 3px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* pour */
+.meter {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.meter-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.meter-top strong {
+  font: 800 20px 'Baloo 2', sans-serif;
+  color: var(--ink);
+}
+.track {
+  height: 16px;
+  border-radius: 8px;
+  background: #e9e3ee;
+  display: flex;
+  overflow: hidden;
+}
+.track i {
+  display: block;
+  height: 100%;
+  border-right: 2px solid #fff;
+}
+.mix {
+  font-size: 13px;
+  color: var(--ink-2);
+  min-height: 1.2em;
+}
+.swatches {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.swatches::-webkit-scrollbar {
+  display: none;
+}
+.swatch {
+  flex: 0 0 calc((100% - 24px) / 5.4);
+  scroll-snap-align: start;
+  position: relative;
+}
+.swatch[aria-disabled='true'] {
+  background: #f6f2f8;
+  color: var(--off-ink);
+}
+.swatch[aria-disabled='true'] .dot {
+  opacity: 0.5;
+}
+.swatch em {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font-style: normal;
+  font-size: 10px;
+  background: var(--card);
+  border-radius: 8px;
+  padding: 0 3px;
+  display: flex;
+  align-items: center;
+}
+.swatch {
+  min-height: 76px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 3px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.swatch .dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+}
+.swatch .dot svg {
+  opacity: 0;
+}
+.swatch[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--cream);
+}
+.swatch[aria-pressed='true'] .dot svg {
+  opacity: 1;
+}
+.pourrow {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.pourrow .big {
+  flex: 1;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+.plus {
+  width: 84px;
+  flex: none;
+  min-height: 64px;
+  border-radius: 32px;
+  background: var(--card);
+  color: #a31c49;
+  border: 3px solid var(--pink);
+  font-size: 22px;
+  font-weight: 800;
+}
+.tools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  flex: none;
+}
+.tools .ready {
+  background: var(--plum);
+  color: #fff;
+  box-shadow: 0 3px 0 #1d1325;
+  animation: nudge 1.4s ease-in-out infinite;
+}
+@keyframes nudge {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+.hint {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-2);
+  min-height: 1.35em;
+  flex: none;
+}
+
+/* freezer */
+.progress {
+  height: 10px;
+  border-radius: 5px;
+  background: #c9e6f1;
+  overflow: hidden;
+  flex: none;
+}
+.progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #5aa9c9;
+  border-radius: 5px;
+}
+
+/* ta-da */
+.recipe {
+  margin: 0;
+  text-align: center;
+  font: 800 18px 'Baloo 2', sans-serif;
+}
+.note {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+/* decorate */
+.stage.scene {
+  overflow: hidden;
+  touch-action: none;
+}
+.count {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 14px;
+  padding: 3px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  background: #c6e7d9;
+  border-radius: 24px;
+  padding: 4px;
+  flex: none;
+}
+.tab {
+  min-height: 44px;
+  border-radius: 20px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink-2);
+}
+.tab[aria-selected='true'] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 2px 0 var(--edge);
+}
+.tray {
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+}
+.scroller {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+.chipbtn {
+  flex: none;
+  width: 78px;
+  min-height: 84px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 3px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+  position: relative;
+  scroll-snap-align: start;
+  padding: 4px;
+  text-align: center;
+}
+.chipbtn canvas {
+  width: 44px;
+  height: 40px;
+}
+.chipbtn .sw {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid rgba(51, 34, 63, 0.18);
+}
+.chipbtn[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--cream);
+}
+.chipbtn[aria-disabled='true'] {
+  color: var(--off-ink);
+  background: #f6f2f8;
+}
+.chipbtn em {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font-style: normal;
+  font-size: 10px;
+  background: var(--card);
+  border-radius: 10px;
+  padding: 1px 4px 1px 2px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.segbtn {
+  min-height: 44px;
+  border-radius: 22px;
+  background: var(--card);
+  font-size: 15px;
+  font-weight: 800;
+  border: 3px solid transparent;
+}
+.segbtn[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--cream);
+}
+.sizer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.sizer span {
+  margin-right: auto;
+  padding-left: 4px;
+}
+.round.sm {
+  width: 44px;
+  height: 44px;
+  font: 800 24px 'Baloo 2', sans-serif;
+  line-height: 1;
+}
+.tools3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.6fr;
+  gap: 8px;
+  flex: none;
+}
+.tools3 .big {
+  min-height: 52px;
+  font-size: 22px;
+}
+.tools3 .soft {
+  min-height: 52px;
+}
+
+/* home modes */
+.modes .big {
+  min-height: 72px;
+}
+.soft2 {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--edge);
+}
+.soft2 small {
+  color: var(--ink-2);
+}
+
+/* order counter */
+.stage.shop {
+  min-height: 150px;
+  overflow: hidden;
+}
+.bubble {
+  position: absolute;
+  top: 18%;
+  right: 10px;
+  max-width: 42%;
+  margin: 0;
+  background: var(--card);
+  border-radius: 18px 18px 4px 18px;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.25;
+  box-shadow: 0 3px 0 rgba(51, 34, 63, 0.12);
+}
+.ordercard {
+  display: flex;
+  gap: 10px;
+  background: var(--card);
+  border-radius: 22px;
+  padding: 10px 12px;
+  border: 3px solid var(--ink);
+  flex: none;
+}
+.ordercard .preview {
+  width: 76px;
+  height: 138px;
+  flex: none;
+}
+.facts {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.facts p {
+  margin: 0;
+}
+.facts b {
+  color: var(--ink);
+}
+.oname {
+  font: 800 19px/1.1 'Baloo 2', sans-serif;
+  color: var(--ink);
+}
+.xp {
+  font: 800 11px Nunito, sans-serif;
+  background: var(--plum);
+  color: #fff;
+  border-radius: 8px;
+  padding: 1px 6px;
+  vertical-align: middle;
+}
+.layers {
+  list-style: none;
+  margin: 2px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.layers li {
+  display: grid;
+  grid-template-columns: 16px 14px 74px 1fr 26px;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+}
+.layers .n {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.layers .dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.layers .bar {
+  height: 8px;
+  background: #e9e3ee;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.layers .bar i {
+  display: block;
+  height: 100%;
+}
+.layers .u {
+  text-align: right;
+  font-weight: 800;
+}
+.tol {
+  font-size: 12px;
+}
+.sheet .ordercard {
+  margin-bottom: 14px;
+}
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--card);
+  border-radius: 22px;
+  padding: 8px 10px 8px 16px;
+  flex: none;
+  box-shadow: 0 3px 0 var(--edge);
+}
+.toggle span {
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+}
+.toggle small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+[role='switch'] {
+  width: 64px;
+  height: 36px;
+  border-radius: 18px;
+  background: #cfc6d8;
+  position: relative;
+  flex: none;
+}
+[role='switch'] i {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+[role='switch'][aria-checked='true'] {
+  background: var(--pink);
+}
+[role='switch'][aria-checked='true'] i {
+  left: 32px;
+}
+.orderstrip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 2px solid var(--ink);
+  padding: 0 6px 0 12px;
+  font-size: 13px;
+  text-align: left;
+  flex: none;
+}
+.orderstrip span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-2);
+}
+.orderstrip em {
+  font-style: normal;
+  background: var(--plum);
+  color: #fff;
+  border-radius: 14px;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.target {
+  height: 8px;
+  border-radius: 4px;
+  background: #e9e3ee;
+  display: flex;
+  overflow: hidden;
+  position: relative;
+  opacity: 0.85;
+}
+.target span {
+  display: none;
+}
+.target i {
+  display: block;
+  height: 100%;
+  border-right: 2px solid #fff;
+}
+
+/* order result */
+.stage.small {
+  min-height: 150px;
+}
+.scorecard {
+  background: var(--card);
+  border-radius: 22px;
+  padding: 10px 14px;
+  flex: none;
+  box-shadow: 0 4px 0 var(--edge);
+}
+.stars {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+.total {
+  margin: 2px 0 6px;
+  text-align: center;
+  font: 800 20px 'Baloo 2', sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+.earned {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff3d6;
+  border-radius: 14px;
+  padding: 0 10px;
+}
+.crit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.crit li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+.crit .mk {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.crit .yes .mk {
+  background: #d8f2e4;
+  color: #1f7a4d;
+}
+.crit .no .mk {
+  background: #fde0e7;
+  color: #a31c49;
+}
+.crit small {
+  display: block;
+  font-size: 12px;
+  color: #a31c49;
+}
+.crit .pt {
+  font-weight: 800;
+}
+.row1 {
+  display: grid;
+  flex: none;
+}
+.soft.tall {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+/* unlock shop */
+.cats {
+  flex: none;
+}
+.cat {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--card);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink-2);
+  box-shadow: 0 2px 0 var(--edge);
+}
+.cat[aria-selected='true'] {
+  background: var(--plum);
+  color: #fff;
+  box-shadow: none;
+}
+.shopgrid {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+  padding: 2px 2px 8px;
+}
+.shopcard {
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--edge);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+.shopcard canvas {
+  width: 100%;
+  height: 76px;
+}
+.shopcard .nm {
+  min-height: 2.4em;
+  display: flex;
+  align-items: center;
+  line-height: 1.15;
+}
+.price {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 14px;
+  padding: 3px 10px;
+  font: 800 16px 'Baloo 2', sans-serif;
+}
+.price svg {
+  width: 16px;
+  height: 16px;
+}
+.price.can {
+  background: var(--pink);
+  color: #fff;
+}
+.price.cant {
+  background: var(--off);
+  color: var(--off-ink);
+}
+.price.own {
+  background: #d8f2e4;
+  color: #1f7a4d;
+  font-size: 14px;
+}
+.shopcard.owned {
+  box-shadow: none;
+  background: #f3fbf7;
+}
+
+/* gallery */
+.galgrid {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+  padding: 2px 2px 8px;
+}
+.galitem {
+  border-radius: 18px;
+  overflow: hidden;
+  aspect-ratio: 3 / 4;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--edge);
+  padding: 0;
+  position: relative;
+}
+.galitem canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: var(--card);
+  border-radius: 28px;
+  box-shadow: 0 4px 0 var(--edge);
+  color: var(--ink-2);
+}
+.empty p {
+  margin: 4px 0;
+  max-width: 260px;
+}
+.big-note {
+  font: 800 24px 'Baloo 2', sans-serif;
+  color: var(--ink);
+}
+.popsheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bigthumb {
+  width: 100%;
+  height: min(46vh, 360px);
+  border-radius: 20px;
+}
+.popsheet .recipe {
+  font-size: 16px;
+  margin: 0;
+}
+.popsheet .when {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.popsheet .link {
+  align-self: center;
+}
+
+/* settings */
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+}
+.danger {
+  color: #a31c49;
+  border: 2px solid #f2b8c8;
+  flex: none;
+}
+
+/* calm motion setting */
+html.calm *,
+html.calm *::before,
+html.calm *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* toast and dialog */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(max(env(safe-area-inset-bottom), 14px) + 90px);
+  transform: translate(-50%, 20px);
+  background: var(--plum);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 20px;
+  font-size: 15px;
+  max-width: min(360px, 90vw);
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+#toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+#modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(51, 34, 63, 0.45);
+  display: grid;
+  place-items: end center;
+  padding: 16px;
+  padding-bottom: max(env(safe-area-inset-bottom), 16px);
+}
+#modal[hidden] {
+  display: none;
+}
+.sheet {
+  width: min(408px, 100%);
+  background: var(--card);
+  border-radius: 28px;
+  padding: 20px;
+}
+.sheet > p {
+  margin: 0 0 16px;
+  font: 800 20px/1.2 'Baloo 2', sans-serif;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tools .ready {
+    animation: none;
+  }
+  #toast {
+    transition: none;
+  }
+}
+@media (max-height: 700px) {
+  .brand h1 {
+    font-size: 38px;
+  }
+  .swatch {
+    min-height: 64px;
+  }
+  .swatch .dot {
+    width: 28px;
+    height: 28px;
+  }
+}
