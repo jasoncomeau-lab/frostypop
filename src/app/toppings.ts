@@ -275,6 +275,72 @@ const DRAW: Record<string, (c: C, s: number, i: number) => void> = {
     }
   },
 
+  'heart-sprinkles'(c, s, i) {
+    const cols = ['#FF5C8A', '#E0304E', '#FF9CB8', '#FFFFFF'];
+    for (let k = 0; k < 6; k++) {
+      heart(c, (rnd(i * 3 + k) - 0.5) * s, (rnd(i * 7 + k * 2) - 0.5) * s, s * 0.11);
+      c.fillStyle = cols[(k + i) % cols.length];
+      c.fill();
+    }
+  },
+  'mini-eggs'(c, s, i) {
+    const cols = ['#BFE3FF', '#FFC2D4', '#FFF0A8', '#C9F0C0', '#E0CCFF'];
+    for (let k = 0; k < 3; k++) {
+      const x = (rnd(i * 5 + k) - 0.5) * s * 0.8;
+      const y = (rnd(i * 2 + k * 5) - 0.5) * s * 0.8;
+      c.fillStyle = cols[(k + i) % cols.length];
+      c.beginPath();
+      c.ellipse(x, y, s * 0.12, s * 0.16, rnd(k + i) - 0.5, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = 'rgba(122,74,46,0.5)';
+      for (let d = 0; d < 3; d++) c.fillRect(x + (rnd(k * 9 + d) - 0.5) * s * 0.14, y + (rnd(k * 4 + d) - 0.5) * s * 0.2, 1.6, 1.6);
+    }
+  },
+  'candy-corn'(c, s, i) {
+    for (let k = 0; k < 2; k++) {
+      c.save();
+      c.translate((k - 0.5) * s * 0.45, (rnd(i + k) - 0.5) * s * 0.3);
+      c.rotate((rnd(i * 3 + k) - 0.5) * 1.4);
+      const w = s * 0.2;
+      const hh = s * 0.32;
+      c.beginPath();
+      c.moveTo(0, -hh);
+      c.lineTo(w, hh * 0.6);
+      c.quadraticCurveTo(0, hh * 0.85, -w, hh * 0.6);
+      c.closePath();
+      c.save();
+      c.clip();
+      c.fillStyle = '#FFFFFF';
+      c.fillRect(-w, -hh, w * 2, hh * 2);
+      c.fillStyle = '#FF8A2B';
+      c.fillRect(-w, -hh * 0.2, w * 2, hh * 0.55);
+      c.fillStyle = '#FFD23F';
+      c.fillRect(-w, hh * 0.35, w * 2, hh);
+      c.restore();
+      c.restore();
+    }
+  },
+  'spider-sprinkles'(c, s, i) {
+    c.strokeStyle = '#33223F';
+    c.fillStyle = '#33223F';
+    c.lineWidth = 1.2;
+    for (let k = 0; k < 2; k++) {
+      const x = (rnd(i * 6 + k) - 0.5) * s * 0.8;
+      const y = (rnd(i * 4 + k * 3) - 0.5) * s * 0.8;
+      for (const sx of [-1, 1]) {
+        for (let l = 0; l < 3; l++) {
+          c.beginPath();
+          c.moveTo(x, y);
+          c.quadraticCurveTo(x + sx * s * 0.1, y - s * 0.08 + l * s * 0.06, x + sx * s * 0.17, y - s * 0.02 + l * s * 0.08);
+          c.stroke();
+        }
+      }
+      c.beginPath();
+      c.arc(x, y, s * 0.07, 0, Math.PI * 2);
+      c.fill();
+    }
+  },
+
   // ---------- faces ----------
   'face-happy'(c, s) {
     eye(c, -s * 0.2, -s * 0.08, s * 0.075);
@@ -484,6 +550,127 @@ const DRAW: Record<string, (c: C, s: number, i: number) => void> = {
       c.arc(x, s * 0.01, s * 0.04, 0, Math.PI * 2);
       c.fill();
     }
+  },
+  'face-kiss'(c, s) {
+    c.strokeStyle = INK;
+    c.lineWidth = Math.max(2, s * 0.045);
+    c.lineCap = 'round';
+    for (const sx of [-1, 1]) {
+      c.beginPath();
+      c.arc(sx * s * 0.2, -s * 0.08, s * 0.07, 1.15 * Math.PI, 1.85 * Math.PI);
+      c.stroke();
+    }
+    cheeks(c, s);
+    c.beginPath();
+    c.arc(-s * 0.01, s * 0.08, s * 0.05, -0.5 * Math.PI, 0.5 * Math.PI);
+    c.arc(-s * 0.01, s * 0.18, s * 0.05, -0.5 * Math.PI, 0.5 * Math.PI);
+    c.stroke();
+    heart(c, s * 0.2, s * 0.08, s * 0.06);
+    c.fillStyle = '#E0304E';
+    c.fill();
+  },
+  'bunny-ears'(c, s) {
+    for (const sx of [-1, 1]) {
+      c.save();
+      c.translate(sx * s * 0.14, -s * 0.05);
+      c.rotate(sx * 0.18);
+      c.fillStyle = '#FFFFFF';
+      c.strokeStyle = 'rgba(51,34,63,0.35)';
+      c.lineWidth = Math.max(1.5, s * 0.02);
+      c.beginPath();
+      c.ellipse(0, -s * 0.22, s * 0.09, s * 0.24, 0, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#FFC2D4';
+      c.beginPath();
+      c.ellipse(0, -s * 0.22, s * 0.045, s * 0.17, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+  },
+  chick(c, s) {
+    c.fillStyle = '#FFD23F';
+    c.beginPath();
+    c.arc(0, 0, s * 0.2, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.ellipse(-s * 0.02, -s * 0.21, s * 0.04, s * 0.06, -0.4, 0, Math.PI * 2);
+    c.fill();
+    eye(c, -s * 0.07, -s * 0.03, s * 0.03);
+    eye(c, s * 0.07, -s * 0.03, s * 0.03);
+    c.fillStyle = '#FF8A2B';
+    c.beginPath();
+    c.moveTo(-s * 0.04, s * 0.03);
+    c.lineTo(s * 0.04, s * 0.03);
+    c.lineTo(0, s * 0.09);
+    c.closePath();
+    c.fill();
+  },
+  ghost(c, s) {
+    c.fillStyle = '#FFFFFF';
+    c.strokeStyle = 'rgba(51,34,63,0.3)';
+    c.lineWidth = Math.max(1.5, s * 0.02);
+    c.beginPath();
+    c.moveTo(-s * 0.18, s * 0.2);
+    c.lineTo(-s * 0.18, -s * 0.05);
+    c.arc(0, -s * 0.05, s * 0.18, Math.PI, 0);
+    c.lineTo(s * 0.18, s * 0.2);
+    for (let k = 0; k < 3; k++) {
+      const x0 = s * 0.18 - k * s * 0.12;
+      c.quadraticCurveTo(x0 - s * 0.03, s * 0.13, x0 - s * 0.06, s * 0.2);
+      c.quadraticCurveTo(x0 - s * 0.09, s * 0.27, x0 - s * 0.12, s * 0.2);
+    }
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = INK;
+    for (const sx of [-1, 1]) {
+      c.beginPath();
+      c.ellipse(sx * s * 0.06, -s * 0.05, s * 0.03, s * 0.045, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.beginPath();
+    c.ellipse(0, s * 0.05, s * 0.035, s * 0.045, 0, 0, Math.PI * 2);
+    c.fill();
+  },
+  'face-vampire'(c, s) {
+    eye(c, -s * 0.2, -s * 0.08, s * 0.075);
+    eye(c, s * 0.2, -s * 0.08, s * 0.075);
+    c.strokeStyle = INK;
+    c.lineWidth = Math.max(2, s * 0.04);
+    c.lineCap = 'round';
+    for (const sx of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(sx * s * 0.3, -s * 0.22);
+      c.lineTo(sx * s * 0.1, -s * 0.16);
+      c.stroke();
+    }
+    c.beginPath();
+    c.arc(0, s * 0.04, s * 0.15, 0.15 * Math.PI, 0.85 * Math.PI);
+    c.stroke();
+    c.fillStyle = '#FFFFFF';
+    for (const sx of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(sx * s * 0.08, s * 0.15);
+      c.lineTo(sx * s * 0.04, s * 0.15);
+      c.lineTo(sx * s * 0.06, s * 0.24);
+      c.closePath();
+      c.fill();
+    }
+  },
+  'witch-hat'(c, s) {
+    c.fillStyle = '#5B3A8C';
+    c.beginPath();
+    c.ellipse(0, s * 0.04, s * 0.34, s * 0.07, 0, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.moveTo(-s * 0.18, s * 0.03);
+    c.quadraticCurveTo(-s * 0.05, -s * 0.2, s * 0.12, -s * 0.46);
+    c.quadraticCurveTo(s * 0.06, -s * 0.2, s * 0.18, s * 0.03);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#FFB52E';
+    c.fillRect(-s * 0.17, -s * 0.04, s * 0.34, s * 0.06);
   },
   snowflake(c, s) {
     const arm = s * 0.26;

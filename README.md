@@ -20,10 +20,17 @@ The phone's date switches seasonal events on and off, so they work offline too. 
 | --- | --- | --- |
 | Christmas | 1 Dec – 6 Jan | Advent calendar (a door a day until the 24th; missed doors open late), Christmas shop tab, holiday orders (+10 coins), Santa-hatted customers, Santa himself on 24–25 Dec |
 | Birthday week | 5 – 11 Dec | A gift box that opens on 8 Dec (100 coins, Birthday Cake flavour, confetti, a crown, a party scene), party orders (+10 coins) |
+| Valentine's | 7 – 14 Feb | Love notes (one a day), Rose Raspberry flavour, heart sprinkles, ruby chocolate, hearts stick, kissy face, love hearts scene |
+| Easter | Palm Sunday – Easter Monday (worked out each year) | Egg hunt (one egg a day), Chocolate Egg flavour, mini eggs, caramel, pastel stick, bunny ears, chick, egg mould, spring garden; the Easter Bunny visits on Easter Sunday and Monday |
+| Halloween | 17 – 31 Oct | Trick or treat (one a day), Pumpkin Spice and Witch's Brew flavours, candy corn, spider sprinkles, slime glaze, spooky stick, ghost, vampire face, witch hat, pumpkin mould, haunted night; a ghost visits on the 31st |
 
 To see a season early: Settings → tap the version line five times → **Preview a date**. Anything opened while previewing is kept.
 
 Events are defined in `src/engine/events.ts` and their items in `src/engine/items.ts`.
+
+## Music
+
+Three looping themes made with ElevenLabs Music (`public/music/`): the main theme, a Christmas theme and a Halloween theme. They loop with a 2.5-second crossfade, are cached for offline play, and follow the Music setting. If a track can't load, a small built-in music-box tune plays instead.
 
 ## Develop
 

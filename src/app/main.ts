@@ -41,6 +41,15 @@ const systemCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- dates and seasons ----------
 
 const PREVIEW_KEY = 'frosty-preview-date';
+/** The next Easter Sunday, for the preview switch. */
+function easterPreview(): string {
+  const now = new Date();
+  for (const y of [now.getFullYear(), now.getFullYear() + 1]) {
+    const e = E.easterSunday(y);
+    if (new Date(e.y, e.m - 1, e.d) >= now) return `${e.y}-${String(e.m).padStart(2, '0')}-${String(e.d).padStart(2, '0')}`;
+  }
+  return '2027-03-28';
+}
 function readPreview(): string | null {
   try {
     return localStorage.getItem(PREVIEW_KEY);
@@ -71,7 +80,16 @@ function applySettings() {
   reduceMotion = systemCalm || save.settings.reducedMotion;
   document.documentElement.classList.toggle('calm', reduceMotion);
   S.setSound(save.settings.sound);
+  S.setMusicTrack(seasonTrack());
   S.setMusic(save.settings.music);
+}
+
+/** Christmas and Halloween have their own themes; everything else uses the main one. */
+function seasonTrack(): S.Track {
+  const ids = seasons().map((a) => a.def.id);
+  if (ids.includes('christmas')) return 'christmas';
+  if (ids.includes('halloween')) return 'halloween';
+  return 'main';
 }
 const owns = (id: string) => E.owns(save, id);
 
@@ -420,7 +438,7 @@ function viewHome() {
       <button class="soft" id="galleryBtn">Gallery · ${save.gallery.length}</button>
       <button class="soft" id="shopBtn">Unlock Shop</button>
     </div>
-    <p class="build">Version 1.1</p>`;
+    <p class="build">Version 1.2</p>`;
 }
 
 const demoPops: E.Draft[] = [
@@ -448,18 +466,33 @@ const demoPops: E.Draft[] = [
 function drawHome(t: number) {
   if (!ctx) return;
   const c = ctx;
-  // seasonal sky: snow at Christmas, confetti in birthday week
+  // seasonal sky: snow, confetti, hearts, petals or leaves, by holiday
   const live = seasons().map((a) => a.def.id);
   if (live.length && !reduceMotion) {
-    const cols = ['#F0527E', '#FFC93C', '#4F63D8', '#8BD14E'];
+    const SKY: Record<E.EventId, string[]> = {
+      christmas: ['#FFFFFF'],
+      birthday: ['#F0527E', '#FFC93C', '#4F63D8', '#8BD14E'],
+      valentine: ['#FF5C8A', '#FF9CB8', '#E0304E'],
+      easter: ['#FFC2D4', '#FFF0A8', '#C9F0C0', '#BFE3FF', '#E0CCFF'],
+      halloween: ['#F28A2E', '#9B59D0', '#FFB52E'],
+    };
     for (let k = 0; k < 28; k++) {
-      const snow = live.includes('christmas') && (k % 2 === 0 || !live.includes('birthday'));
-      const x = ((Math.sin(k * 12.9898) * 43758.5453) % 1 + 1) % 1;
+      const ev = live[k % live.length];
+      const cols = SKY[ev];
+      const x = (((Math.sin(k * 12.9898) * 43758.5453) % 1) + 1) % 1;
       const y = ((t * (0.04 + (k % 5) * 0.012) + k / 28) % 1) * cssH;
-      c.fillStyle = snow ? 'rgba(255,255,255,0.95)' : cols[k % 4];
+      const px = x * cssW + Math.sin(t + k) * 6;
+      c.fillStyle = cols[k % cols.length];
       c.beginPath();
-      if (snow) c.arc(x * cssW + Math.sin(t + k) * 6, y, 2 + (k % 3), 0, Math.PI * 2);
-      else c.rect(x * cssW, y, 5, 5);
+      if (ev === 'christmas') c.arc(px, y, 2 + (k % 3), 0, Math.PI * 2);
+      else if (ev === 'valentine') {
+        const r = 4 + (k % 3);
+        c.moveTo(px, y + r);
+        c.bezierCurveTo(px - r * 1.4, y, px - r * 0.6, y - r * 1.1, px, y - r * 0.4);
+        c.bezierCurveTo(px + r * 0.6, y - r * 1.1, px + r * 1.4, y, px, y + r);
+      } else if (ev === 'easter') c.ellipse(px, y, 3, 4.5, Math.sin(t + k), 0, Math.PI * 2);
+      else if (ev === 'halloween') c.ellipse(px, y, 5, 2.5, t + k, 0, Math.PI * 2);
+      else c.rect(px, y, 5, 5);
       c.fill();
     }
   }
@@ -521,7 +554,7 @@ function drawThumbs() {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const locked = !owns(id);
     x.globalAlpha = locked ? 0.45 : 1;
-    if (kind === 'mould') drawSilhouette(x, id, { x: 0, y: 0, w, h }, locked ? '#B8B0C2' : id === 'tree' ? '#3FA66B' : '#FF8BD1');
+    if (kind === 'mould') drawSilhouette(x, id, { x: 0, y: 0, w, h }, locked ? '#B8B0C2' : E.item(id).event ? E.item(id).colour : '#FF8BD1');
     else drawStick(x, id, w / 2, h * 0.08, h * 0.92, Math.min(16, w * 0.3));
   });
 }
@@ -1130,7 +1163,7 @@ function sizeCanvas(c: HTMLCanvasElement): CanvasRenderingContext2D | null {
 
 function viewShop() {
   const live = seasons();
-  const isEventTab = (t: ShopTab): t is E.EventId => t === 'christmas' || t === 'birthday';
+  const isEventTab = (t: ShopTab): t is E.EventId => E.EVENTS.some((e) => e.id === t);
   if (isEventTab(st.shopTab) && !live.some((a) => a.def.id === st.shopTab)) st.shopTab = 'flavour';
   const tabs: [ShopTab, string][] = [...live.map((a) => [a.def.id, a.def.name] as [ShopTab, string]), ...SHOP_TABS];
   const tab = st.shopTab;
@@ -1147,9 +1180,9 @@ function viewShop() {
     const price = own
       ? `${ICON.check}Yours`
       : gift
-        ? i.event === 'christmas'
-          ? 'In the calendar'
-          : 'Gift box'
+        ? i.event === 'birthday'
+          ? 'Gift box'
+          : 'In the calendar'
         : `${ICON.coin}${i.cost}`;
     return `<button class="shopcard ${own ? 'owned' : ''}" data-buy="${i.id}" ${own ? 'aria-disabled="true"' : ''}
         aria-label="${i.name}, ${own ? 'unlocked' : gift ? 'a gift' : `${i.cost} coins`}">
@@ -1259,19 +1292,22 @@ function viewSettings() {
       )
       .join('')}</div>
     <button class="soft danger" id="resetBtn">Reset progress</button>
-    <p class="build" id="versionLine">Version 1.1 · Coins: ${save.coins} · Orders served: ${save.completedOrders} · Unlocked: ${
+    <p class="build" id="versionLine">Version 1.2 · Coins: ${save.coins} · Orders served: ${save.completedOrders} · Unlocked: ${
       E.REGULAR_LOCKED.filter((i) => owns(i.id)).length
     } of ${E.REGULAR_LOCKED.length}</p>
     ${
       st.devTaps >= 5 || previewDate
         ? `<div class="previewbox">
         <b>Preview a date</b><small>For grown-ups: see a season before it starts. Anything opened while previewing is kept.</small>
-        <div class="seg five">${[
+        <div class="seg chips">${[
           ['', 'Off'],
           ['2026-12-03', '3 Dec'],
           ['2026-12-08', '8 Dec'],
           ['2026-12-24', '24 Dec'],
           ['2027-01-05', '5 Jan'],
+          ['2027-02-10', '10 Feb'],
+          [easterPreview(), 'Easter'],
+          ['2027-10-31', '31 Oct'],
         ]
           .map(([v, l]) => `<button class="segbtn" data-preview="${v}" aria-pressed="${(previewDate ?? '') === v}">${l}</button>`)
           .join('')}</div>
@@ -1285,6 +1321,12 @@ function viewSettings() {
 const SEASON_ICON: Record<E.EventId, string> = {
   christmas:
     '<svg aria-hidden="true" width="30" height="34" viewBox="0 0 30 34"><path d="M15 1l7 10h-3l6 9h-3l6 9H2l6-9H5l6-9H8z" fill="#7FD49A"/><rect x="13" y="29" width="4" height="4" fill="#C98B55"/><circle cx="15" cy="3" r="2.5" fill="#FFD45C"/><circle cx="11" cy="15" r="1.6" fill="#E0304E"/><circle cx="19" cy="22" r="1.6" fill="#FFD45C"/><circle cx="10" cy="25" r="1.6" fill="#9AD7FF"/></svg>',
+  valentine:
+    '<svg aria-hidden="true" width="32" height="30" viewBox="0 0 32 30"><path d="M16 28C-4 15 4 0 16 9c12-9 20 6 0 19z" fill="#FFC2D4"/><path d="M16 22C4 14 8 6 16 12c8-6 12 2 0 10z" fill="#FF5C8A"/></svg>',
+  easter:
+    '<svg aria-hidden="true" width="28" height="34" viewBox="0 0 28 34"><ellipse cx="14" cy="19" rx="12" ry="14" fill="#E0CCFF"/><path d="M3 16q5-4 11 0t11 0v4q-5 4-11 0t-11 0z" fill="#FFF0A8"/><circle cx="9" cy="26" r="2" fill="#FF9CB8"/><circle cx="19" cy="26" r="2" fill="#BFE3FF"/><circle cx="14" cy="9" r="1.8" fill="#C9F0C0"/></svg>',
+  halloween:
+    '<svg aria-hidden="true" width="34" height="32" viewBox="0 0 34 32"><path d="M17 6q2-5 6-5" stroke="#3FA66B" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="17" cy="19" rx="15" ry="12" fill="#F28A2E"/><path d="M11 15l3 3h-6zM23 15l3 3h-6zM10 23q7 5 14 0l-3 1-2-2-2 2-2-2-2 2z" fill="#33223F"/></svg>',
   birthday:
     '<svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32"><rect x="4" y="13" width="24" height="17" rx="2" fill="#FF8BD1"/><rect x="2" y="9" width="28" height="6" rx="2" fill="#F0527E"/><rect x="14" y="9" width="4" height="21" fill="#FFE15C"/><path d="M16 9c-3-6-10-5-7-1 1 1 4 1 7 1zm0 0c3-6 10-5 7-1-1 1-4 1-7 1z" fill="#FFE15C"/></svg>',
 };
@@ -1298,19 +1340,23 @@ function bannerHTML(a: E.ActiveEvent): string {
   const id = a.def.id;
   let title = '';
   let sub = '';
-  if (id === 'christmas') {
+  title = a.def.banner;
+  if (a.def.calendar) {
     const ready = readyDoors(a);
-    title = 'Christmas at Frosty Pop';
+    const word = a.def.doorWord ?? 'door';
+    const last = E.doorDate(a, a.def.calendar.length);
+    const t = today();
+    const beforeLast =
+      t.getFullYear() * 10000 + (t.getMonth() + 1) * 100 + t.getDate() < last.y * 10000 + last.m * 100 + last.d;
     sub = ready.length
       ? ready.length === 1
-        ? `Door ${ready[0]} is ready to open`
-        : `${ready.length} calendar doors to open`
-      : today().getMonth() === 11 && today().getDate() < 24
-        ? 'The next door opens tomorrow'
+        ? `A ${word} is ready to open`
+        : `${ready.length} ${word}s to open`
+      : beforeLast
+        ? `The next ${word} opens tomorrow`
         : 'Holiday orders pay +10 coins';
   } else {
     const g = E.giftState(save, a, today());
-    title = 'Happy birthday week!';
     sub =
       g === 'ready' ? 'Your birthday gift is ready to open' : g === 'locked' ? 'Your gift opens on 8 December' : 'Party orders pay +10 coins';
   }
@@ -1378,27 +1424,32 @@ function viewEvent(): string {
     return `${header('See you next time', 'This season has finished', 'back')}
       <div class="empty card"><p class="big-note">It’s over for this year</p><p>Everything you collected is yours to keep.</p></div>`;
   }
-  if (a.def.id === 'christmas') {
+  if (a.def.calendar) {
     const t = today();
-    const cal = a.def.calendar ?? [];
+    const cal = a.def.calendar;
     const doors = cal
       .map((r, i) => {
         const n = i + 1;
         const state = E.doorState(save, a, n, t);
+        const when = E.doorDate(a, n);
         const label =
-          state === 'opened' ? `Door ${n}, opened: ${E.rewardName(r)}` : state === 'ready' ? `Door ${n}, ready to open` : `Door ${n}, opens on ${n} December`;
+          state === 'opened'
+            ? `${E.dateText(when)}, opened: ${E.rewardName(r)}`
+            : state === 'ready'
+              ? `${E.dateText(when)}, ready to open`
+              : `Opens on ${E.dateText(when)}`;
         const inner =
           state === 'opened'
-            ? `<canvas data-rw="${i}" aria-hidden="true"></canvas><small>${n}</small>`
-            : `<span class="dn">${n}</span>${state === 'locked' ? `<i>${ICON.lock}</i>` : ''}`;
+            ? `<canvas data-rw="${i}" aria-hidden="true"></canvas><small>${when.d}</small>`
+            : `<span class="dn">${when.d}</span>${state === 'locked' ? `<i>${ICON.lock}</i>` : ''}`;
         return `<button class="door ${state}" data-door="${n}" aria-label="${label}">${inner}</button>`;
       })
       .join('');
     return `
-      ${header('Advent calendar', `Christmas · ${a.daysLeft} day${a.daysLeft === 1 ? '' : 's'} left`, 'back', coinChip())}
-      <div class="advent">${doors}</div>
-      <button class="big primary" id="evShop">Christmas shop</button>
-      <p class="hint">A new door every day until the 24th. Missed one? Open it any time before 6 January.</p>`;
+      ${header(a.def.calendarTitle ?? 'Calendar', `${a.def.name} · ${a.daysLeft} day${a.daysLeft === 1 ? '' : 's'} left`, 'back', coinChip())}
+      <div class="advent ev-${a.def.id}">${doors}</div>
+      <button class="big primary" id="evShop">${a.def.name} shop</button>
+      <p class="hint">${a.def.calendarHint ?? ''}</p>`;
   }
   const g = E.giftState(save, a, today());
   const rewards = a.def.gift?.rewards ?? [];
@@ -1461,6 +1512,12 @@ function drawGift(t: number) {
 
 // ---------- order counter ----------
 
+/** Special visitors say hello their own way. */
+function greeting(customer: string): string {
+  const sp = E.EVENTS.find((e) => e.special?.customer === customer)?.special;
+  return sp ? `${sp.greeting} ` : '';
+}
+
 function newOrder(): E.Order {
   return E.generateOrder(Math.random, save, newId(), seasons(), today());
 }
@@ -1490,7 +1547,7 @@ function viewCounter() {
   return `
     ${header('Order Counter', `${n} order${n === 1 ? '' : 's'} served`, 'back', coinChip())}
     <div class="stage card shop"><canvas id="cv" role="img" aria-label="${o.customerId} is waiting at the counter"></canvas>
-      <p class="bubble"><b>${o.customerId}:</b> ${o.customerId === 'Santa' ? 'Ho ho ho! ' : ''}Can I have a ${o.name}, please?</p></div>
+      <p class="bubble"><b>${o.customerId}:</b> ${greeting(o.customerId)}Can I have a ${o.name}, please?</p></div>
     ${orderCardHTML(o)}
     <div class="toggle">
       <span><b>Expert orders</b><small>4 layers, each within 5</small></span>
@@ -1797,7 +1854,7 @@ const bind: Record<Screen, () => void> = {
       softTap(b, () => {
         const n = Number(b.dataset.door);
         const state = E.doorState(save, a, n, today());
-        if (state === 'opened') return flash(`Door ${n}: ${E.rewardName(cal[n - 1])}`);
+        if (state === 'opened') return flash(`${E.dateText(E.doorDate(a, n))}: ${E.rewardName(cal[n - 1])}`);
         const r = E.openDoor(save, a, n, today());
         if (!r.ok) {
           flash(r.reason);
@@ -1808,13 +1865,13 @@ const bind: Record<Screen, () => void> = {
         commit();
         S.chime();
         haptic(20);
-        showRewards(`Door ${n}`, r.got, () => go('event'));
+        showRewards(E.dateText(E.doorDate(a, n)), r.got, () => go('event'));
       }),
     );
     const shop = $('#evShop');
     if (shop)
       softTap(shop, () => {
-        st.shopTab = 'christmas';
+        st.shopTab = a.def.id;
         go('shop');
       });
     const gift = $('#giftBtn');
@@ -1853,6 +1910,7 @@ const bind: Record<Screen, () => void> = {
         }
         if (st.order && !orderInProgress(st.order)) st.order = null;
         commit();
+        S.setMusicTrack(seasonTrack());
         go('settings');
         flash(v ? `Previewing ${b.textContent}` : 'Back to today');
       }),
@@ -2282,6 +2340,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 applySettings();
+(window as unknown as { __frostyMusic: typeof S.musicState }).__frostyMusic = S.musicState;
 
 // Installed web app: work offline and ask the phone to keep the save
 const standalonePage = (() => {

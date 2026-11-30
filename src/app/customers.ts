@@ -12,7 +12,7 @@ import type { Box } from './draw.ts';
 
 type C = CanvasRenderingContext2D;
 export type Mood = 'waiting' | 'delighted' | 'happy' | 'unsure';
-export type Hat = 'santa' | 'party' | null;
+export type Hat = 'santa' | 'party' | 'hearts' | 'bunny' | 'witch' | null;
 
 const SKIN = ['#F6D3B3', '#E8B58E', '#C68B5E', '#8D5A3B', '#FFE0C7', '#B97A56'];
 const HAIR = ['#3B2A20', '#7A4A2E', '#E8B04A', '#C4265A', '#33223F', '#E07A3F', '#5568D8'];
@@ -64,11 +64,14 @@ export function drawShop(c: C, W: number, H: number, customer: string, mood: Moo
 
 export function drawCustomer(c: C, b: Box, name: string, mood: Mood, t: number, still: boolean, hat: Hat = null) {
   const s = seed(name);
+  if (name === 'Ghost') return drawGhostCustomer(c, b, mood, t, still);
   const santa = name === 'Santa';
-  const skin = santa ? '#F6D3B3' : SKIN[s % SKIN.length];
-  const hair = santa ? '#F4F4F4' : HAIR[(s >>> 3) % HAIR.length];
-  const shirt = santa ? '#D62246' : SHIRT[(s >>> 6) % SHIRT.length];
-  const style = santa ? 1 : (s >>> 9) % 4;
+  const bunny = name === 'Easter Bunny';
+  if (bunny) hat = 'bunny';
+  const skin = santa ? '#F6D3B3' : bunny ? '#FFFFFF' : SKIN[s % SKIN.length];
+  const hair = santa ? '#F4F4F4' : bunny ? '#FFFFFF' : HAIR[(s >>> 3) % HAIR.length];
+  const shirt = santa ? '#D62246' : bunny ? '#BFE3FF' : SHIRT[(s >>> 6) % SHIRT.length];
+  const style = santa || bunny ? 1 : (s >>> 9) % 4;
   if (santa) hat = 'santa';
   const bob = still ? 0 : Math.sin(t * 2.2) * 3 + (mood === 'delighted' ? Math.abs(Math.sin(t * 7)) * -8 : 0);
   const cx = b.x + b.w / 2;
@@ -167,6 +170,63 @@ export function drawCustomer(c: C, b: Box, name: string, mood: Mood, t: number, 
     c.closePath();
     c.fill();
   }
+  if (bunny) {
+    c.fillStyle = '#FF9CB8';
+    c.beginPath();
+    c.ellipse(cx, headY + headR * 0.22, headR * 0.12, headR * 0.08, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+  if (hat === 'bunny') {
+    for (const sx of [-1, 1]) {
+      c.save();
+      c.translate(cx + sx * headR * 0.45, headY - headR * 0.85);
+      c.rotate(sx * 0.15);
+      c.fillStyle = bunny ? '#FFFFFF' : '#F4F4F4';
+      c.beginPath();
+      c.ellipse(0, -headR * 0.55, headR * 0.24, headR * 0.7, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#FFC2D4';
+      c.beginPath();
+      c.ellipse(0, -headR * 0.55, headR * 0.11, headR * 0.5, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+  } else if (hat === 'hearts') {
+    c.strokeStyle = '#E0304E';
+    c.lineWidth = Math.max(2, headR * 0.1);
+    c.beginPath();
+    c.arc(cx, headY, headR * 1.02, Math.PI * 1.1, Math.PI * 1.9);
+    c.stroke();
+    for (const sx of [-1, 1]) {
+      const hx = cx + sx * headR * 0.55;
+      const hy = headY - headR * 1.55;
+      c.beginPath();
+      c.moveTo(cx + sx * headR * 0.5, headY - headR * 0.85);
+      c.lineTo(hx, hy);
+      c.stroke();
+      const r = headR * 0.22;
+      c.fillStyle = '#FF5C8A';
+      c.beginPath();
+      c.moveTo(hx, hy + r);
+      c.bezierCurveTo(hx - r * 1.4, hy, hx - r * 0.6, hy - r * 1.1, hx, hy - r * 0.4);
+      c.bezierCurveTo(hx + r * 0.6, hy - r * 1.1, hx + r * 1.4, hy, hx, hy + r);
+      c.fill();
+    }
+  } else if (hat === 'witch') {
+    const top = headY - headR * 0.7;
+    c.fillStyle = '#5B3A8C';
+    c.beginPath();
+    c.ellipse(cx, top, headR * 1.45, headR * 0.28, -0.08, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.moveTo(cx - headR * 0.75, top);
+    c.quadraticCurveTo(cx - headR * 0.1, top - headR * 1.1, cx + headR * 0.6, top - headR * 1.7);
+    c.quadraticCurveTo(cx + headR * 0.3, top - headR * 0.9, cx + headR * 0.75, top);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#FFB52E';
+    c.fillRect(cx - headR * 0.72, top - headR * 0.3, headR * 1.44, headR * 0.22);
+  }
   if (hat === 'santa') {
     const top = headY - headR * 0.75;
     c.fillStyle = '#D62246';
@@ -247,4 +307,42 @@ export function coatingText(order: { coverage: string; coatingId: string | null 
 
 export function moodFor(stars: number): Mood {
   return stars >= 3 ? 'delighted' : stars === 2 ? 'happy' : 'unsure';
+}
+
+/** The Halloween ghost: a friendly sheet that bobs about. */
+function drawGhostCustomer(c: C, b: Box, mood: Mood, t: number, still: boolean) {
+  const bob = still ? 0 : Math.sin(t * 2) * 6;
+  const cx = b.x + b.w / 2;
+  const w = Math.min(b.w * 0.8, b.h * 0.55);
+  const top = b.y + b.h * 0.05 + bob;
+  const h = b.h * 0.85;
+  c.fillStyle = 'rgba(255,255,255,0.96)';
+  c.beginPath();
+  c.moveTo(cx - w / 2, top + h);
+  c.lineTo(cx - w / 2, top + w / 2);
+  c.arc(cx, top + w / 2, w / 2, Math.PI, 0);
+  c.lineTo(cx + w / 2, top + h);
+  for (let k = 0; k < 4; k++) {
+    const x0 = cx + w / 2 - (k * w) / 4;
+    c.quadraticCurveTo(x0 - w / 16, top + h - 14, x0 - w / 8, top + h);
+    c.quadraticCurveTo(x0 - (w * 3) / 16, top + h + 14, x0 - w / 4, top + h);
+  }
+  c.closePath();
+  c.fill();
+  c.fillStyle = '#33223F';
+  for (const sx of [-1, 1]) {
+    c.beginPath();
+    c.ellipse(cx + sx * w * 0.17, top + w * 0.45, w * 0.07, w * 0.1, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.beginPath();
+  if (mood === 'unsure') c.ellipse(cx, top + w * 0.72, w * 0.06, w * 0.05, 0, 0, Math.PI * 2);
+  else c.arc(cx, top + w * 0.66, w * 0.12, 0.1 * Math.PI, 0.9 * Math.PI);
+  c.fill();
+  c.fillStyle = 'rgba(255,110,150,0.4)';
+  for (const sx of [-1, 1]) {
+    c.beginPath();
+    c.ellipse(cx + sx * w * 0.3, top + w * 0.62, w * 0.07, w * 0.045, 0, 0, Math.PI * 2);
+    c.fill();
+  }
 }

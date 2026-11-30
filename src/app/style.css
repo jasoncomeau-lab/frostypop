@@ -1310,6 +1310,77 @@ html.calm *::after {
   background: #f6f2f8;
 }
 
+/* holiday colours */
+.ban-valentine {
+  background: #c22656;
+  box-shadow: 0 4px 0 #8a1a3d;
+}
+.ban-easter {
+  background: #6a55b8;
+  box-shadow: 0 4px 0 #4a3a86;
+}
+.ban-halloween {
+  background: #3a2a5c;
+  box-shadow: 0 4px 0 #22183a;
+}
+.cat-valentine {
+  color: #c22656;
+}
+.cat-valentine[aria-selected='true'] {
+  background: #c22656;
+}
+.cat-easter {
+  color: #6a55b8;
+}
+.cat-easter[aria-selected='true'] {
+  background: #6a55b8;
+}
+.cat-halloween {
+  color: #3a2a5c;
+}
+.cat-halloween[aria-selected='true'] {
+  background: #3a2a5c;
+}
+.advent.ev-valentine {
+  background: #c22656;
+}
+.advent.ev-valentine .door.locked {
+  background: #d9567f;
+  color: #ffe3ec;
+}
+.advent.ev-easter {
+  background: #6a55b8;
+}
+.advent.ev-easter .door.locked {
+  background: #8673cf;
+  color: #ece6ff;
+}
+.advent.ev-easter .door {
+  border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%;
+}
+.advent.ev-halloween {
+  background: #3a2a5c;
+}
+.advent.ev-halloween .door.locked {
+  background: #54407e;
+  color: #e3d9f5;
+}
+.advent.ev-halloween .door.ready {
+  background: #f28a2e;
+  box-shadow: 0 3px 0 #a85512;
+}
+.seg.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seg.chips .segbtn {
+  flex: 1 0 22%;
+  font-size: 13px;
+  padding: 0 4px;
+  background: #f6f2f8;
+}
+
 /* toast and dialog */
 #toast {
   position: fixed;

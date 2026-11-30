@@ -143,6 +143,48 @@ function drawPattern(ctx: CanvasRenderingContext2D, id: string, r: Box, top: num
         ctx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
       }
     }
+  } else if (id === 'rose-raspberry') {
+    ctx.fillStyle = '#FFC2D4';
+    const n = Math.round((h * r.w) / (u * u * 4));
+    for (let k = 0; k < n; k++) {
+      const x = r.x + hash(k * 4 + i * 11) * r.w;
+      const y = top + 4 + hash(k * 6 + i) * (h - 8);
+      const s = Math.max(2, u * 0.28);
+      ctx.beginPath();
+      ctx.moveTo(x, y + s);
+      ctx.bezierCurveTo(x - s * 1.4, y, x - s * 0.6, y - s * 1.1, x, y - s * 0.4);
+      ctx.bezierCurveTo(x + s * 0.6, y - s * 1.1, x + s * 1.4, y, x, y + s);
+      ctx.fill();
+    }
+  } else if (id === 'choc-egg') {
+    ctx.strokeStyle = 'rgba(255,233,200,0.55)';
+    ctx.lineWidth = Math.max(2, u * 0.25);
+    for (let y = top + u; y < bottom; y += u * 1.6) {
+      ctx.beginPath();
+      for (let x = r.x - 4; x <= r.x + r.w + 4; x += 4) {
+        const yy = y + Math.sin((x - r.x) / (u * 1.2) + i) * u * 0.35;
+        if (x === r.x - 4) ctx.moveTo(x, yy);
+        else ctx.lineTo(x, yy);
+      }
+      ctx.stroke();
+    }
+  } else if (id === 'pumpkin-spice') {
+    ctx.fillStyle = '#9A4F17';
+    const n = Math.round((h * r.w) / (u * u * 2));
+    for (let k = 0; k < n; k++) {
+      ctx.beginPath();
+      ctx.arc(r.x + hash(k * 3 + i * 29) * r.w, top + 2 + hash(k * 8 + i) * (h - 4), Math.max(1, u * 0.1), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (id === 'witch-brew') {
+    ctx.strokeStyle = 'rgba(230,255,200,0.75)';
+    ctx.lineWidth = 1.5;
+    const n = Math.round((h * r.w) / (u * u * 5));
+    for (let k = 0; k < n; k++) {
+      ctx.beginPath();
+      ctx.arc(r.x + hash(k * 5 + i * 3) * r.w, top + 3 + hash(k * 2 + i * 7) * (h - 6), Math.max(2, u * (0.15 + hash(k) * 0.25)), 0, Math.PI * 2);
+      ctx.stroke();
+    }
   } else if (id === 'birthday-cake') {
     const cols = ['#F0527E', '#4F63D8', '#8BD14E', '#FF8A2B', '#9B59D0'];
     ctx.lineCap = 'round';
@@ -209,6 +251,36 @@ export function drawStick(
       ctx.lineTo(x + w, y - w * 0.7);
       ctx.lineTo(x + w, y - w * 0.7 + w * 0.55);
       ctx.lineTo(x, y + w * 0.55);
+      ctx.fill();
+    }
+  } else if (stickId === 'heart-stick') {
+    ctx.fillStyle = '#FF9CB8';
+    ctx.fillRect(x, top, w, h);
+    ctx.fillStyle = '#E0304E';
+    for (let y = top + w * 0.7; y < bottom; y += w * 1.3) {
+      const s = w * 0.28;
+      ctx.beginPath();
+      ctx.moveTo(cx, y + s);
+      ctx.bezierCurveTo(cx - s * 1.4, y, cx - s * 0.6, y - s * 1.1, cx, y - s * 0.4);
+      ctx.bezierCurveTo(cx + s * 0.6, y - s * 1.1, cx + s * 1.4, y, cx, y + s);
+      ctx.fill();
+    }
+  } else if (stickId === 'pastel-stick') {
+    const bands = ['#FFC2D4', '#FFF0A8', '#C9F0C0', '#BFE3FF', '#E0CCFF'];
+    bands.forEach((c, k) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(x, top + (h * k) / bands.length, w, h / bands.length + 1);
+    });
+  } else if (stickId === 'spooky-stick') {
+    ctx.fillStyle = '#F28A2E';
+    ctx.fillRect(x, top, w, h);
+    ctx.fillStyle = '#33223F';
+    for (let y = top - w; y < bottom; y += w * 1.2) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + w, y - w * 0.6);
+      ctx.lineTo(x + w, y - w * 0.6 + w * 0.5);
+      ctx.lineTo(x, y + w * 0.5);
       ctx.fill();
     }
   } else if (stickId === 'polka') {
@@ -504,6 +576,93 @@ export function drawBackground(
         ctx.fillStyle = on ? lights[k % 4] : '#C9B48A';
         ctx.beginPath();
         ctx.arc(px + W * 0.02 + Math.sin(k * 1.7) * W * 0.02, yy, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'love-hearts': {
+      ctx.fillStyle = '#FFD1DF';
+      ctx.fillRect(0, 0, W, H);
+      const cols = ['#FF5C8A', '#FF9CB8', '#E0304E', '#FFFFFF'];
+      for (let k = 0; k < 16; k++) {
+        const s = 6 + hash(k + 5) * 12;
+        const x = hash(k + 41) * W;
+        const y = ((hash(k + 9) * H - (still ? 0 : t * 14 * (0.5 + hash(k)))) % H + H) % H;
+        ctx.fillStyle = cols[k % cols.length];
+        ctx.globalAlpha = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(x, y + s);
+        ctx.bezierCurveTo(x - s * 1.4, y, x - s * 0.6, y - s * 1.1, x, y - s * 0.4);
+        ctx.bezierCurveTo(x + s * 0.6, y - s * 1.1, x + s * 1.4, y, x, y + s);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#FFB8CD';
+      ctx.fillRect(0, H * 0.84, W, H * 0.16);
+      break;
+    }
+    case 'spring': {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#CDEBFF');
+      g.addColorStop(0.7, '#EEF9FF');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#9BDB7A';
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.78);
+      ctx.quadraticCurveTo(W * 0.3, H * 0.7, W * 0.6, H * 0.78);
+      ctx.quadraticCurveTo(W * 0.85, H * 0.84, W, H * 0.76);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.fill();
+      const petals = ['#FFFFFF', '#FFE15C', '#FF9CB8', '#C9B6F2'];
+      for (let k = 0; k < 9; k++) {
+        const fx = hash(k + 3) * W;
+        const fy = H * (0.82 + hash(k + 8) * 0.14);
+        ctx.fillStyle = petals[k % 4];
+        for (let p = 0; p < 5; p++) {
+          const a = (p / 5) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.arc(fx + Math.cos(a) * 4, fy + Math.sin(a) * 4, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#FFB52E';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+    case 'haunted': {
+      ctx.fillStyle = '#3A2A5C';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#FFF3B0';
+      ctx.beginPath();
+      ctx.arc(W * 0.8, H * 0.15, Math.min(W, H) * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3A2A5C';
+      ctx.beginPath();
+      ctx.arc(W * 0.77, H * 0.13, Math.min(W, H) * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1E1436';
+      for (let k = 0; k < 4; k++) {
+        const bx = ((hash(k + 2) * W + (still ? 0 : t * 25 * (k % 2 ? 1 : -1))) % W + W) % W;
+        const by = H * (0.12 + hash(k + 6) * 0.3);
+        const flap = still ? 0 : Math.sin(t * 10 + k) * 3;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(bx - 7, by - 6 - flap, bx - 14, by - 2);
+        ctx.quadraticCurveTo(bx - 7, by + 1, bx, by + 4);
+        ctx.quadraticCurveTo(bx + 7, by + 1, bx + 14, by - 2);
+        ctx.quadraticCurveTo(bx + 7, by - 6 - flap, bx, by);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#2A1E44';
+      ctx.fillRect(0, H * 0.84, W, H * 0.16);
+      ctx.fillStyle = '#F28A2E';
+      for (const px of [0.12, 0.88]) {
+        ctx.beginPath();
+        ctx.ellipse(W * px, H * 0.86, 13, 10, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       break;

@@ -3,7 +3,17 @@
 const VERSION = '__VERSION__';
 const CORE = `frosty-core-${VERSION}`;
 const FONTS = 'frosty-fonts-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const FILES = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
+  './music/theme-main.mp3',
+  './music/theme-christmas.mp3',
+  './music/theme-halloween.mp3',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

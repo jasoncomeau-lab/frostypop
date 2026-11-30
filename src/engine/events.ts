@@ -7,25 +7,61 @@ import type { PlayerSave } from './save.ts';
 
 export type Reward = { kind: 'item'; id: string } | { kind: 'coins'; amount: number };
 
-interface Ymd {
+export interface Ymd {
   y: number;
   m: number; // 1–12
   d: number;
 }
+
+export const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+/** Easter Sunday for a year (Gregorian calendar, Anonymous algorithm). */
+export function easterSunday(y: number): Ymd {
+  const a = y % 19;
+  const b = Math.floor(y / 100);
+  const c = y % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return { y, m: month, d: day };
+}
+
+export function addDays(v: Ymd, n: number): Ymd {
+  const t = new Date(Date.UTC(v.y, v.m - 1, v.d + n));
+  return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
+}
+
+export const dateText = (v: Ymd) => `${v.d} ${MONTHS[v.m - 1]}`;
 
 export interface EventDef {
   id: EventId;
   name: string;
   /** First and last day (inclusive) of the event that starts in `year`. */
   window(year: number): { start: Ymd; end: Ymd };
-  /** Advent-style doors: door n opens on day n of the start month. */
+  /** Calendar doors: door n opens on the event's nth day. */
   calendar?: Reward[];
+  calendarTitle?: string;
+  doorWord?: string;
+  calendarHint?: string;
+  /** Short line for the home banner. */
+  banner: string;
   /** A one-off gift box that opens on a set day. */
   gift?: { opens(year: number): Ymd; rewards: Reward[] };
   orderBonus: number;
   orderWords: string[];
-  hat: 'santa' | 'party';
-  special?: { customer: string; days: [number, number][] };
+  hat: 'santa' | 'party' | 'hearts' | 'bunny' | 'witch';
+  special?: { customer: string; greeting: string; days(year: number): Ymd[] };
 }
 
 const coins = (amount: number): Reward => ({ kind: 'coins', amount });
@@ -65,14 +101,19 @@ export const EVENTS: EventDef[] = [
       give('candy-cane'),
       give('tree'),
     ],
+    calendarTitle: 'Advent calendar',
+    doorWord: 'door',
+    calendarHint: 'A new door every day until the 24th. Missed one? Open it any time before 6 January.',
+    banner: 'Christmas at Frosty Pop',
     orderBonus: 10,
     orderWords: ['Jingle Swirl', 'Snowy Sparkle', 'Merry Twist', 'Tinsel Dream', 'Holly Splash', 'Sleigh Blast'],
     hat: 'santa',
     special: {
       customer: 'Santa',
-      days: [
-        [12, 24],
-        [12, 25],
+      greeting: 'Ho ho ho!',
+      days: (y) => [
+        { y, m: 12, d: 24 },
+        { y, m: 12, d: 25 },
       ],
     },
   },
@@ -84,9 +125,91 @@ export const EVENTS: EventDef[] = [
       opens: (y) => ({ y, m: 12, d: 8 }),
       rewards: [coins(100), give('birthday-cake'), give('confetti'), give('crown'), give('party')],
     },
+    banner: 'Happy birthday week!',
     orderBonus: 10,
     orderWords: ['Party Swirl', 'Birthday Blast', 'Candle Sparkle', 'Cake Dream'],
     hat: 'party',
+  },
+  {
+    id: 'valentine',
+    name: 'Valentine’s',
+    window: (y) => ({ start: { y, m: 2, d: 7 }, end: { y, m: 2, d: 14 } }),
+    calendar: [
+      give('rose-raspberry'),
+      coins(20),
+      give('heart-sprinkles'),
+      coins(30),
+      give('heart-stick'),
+      give('face-kiss'),
+      coins(30),
+      give('love-hearts'),
+    ],
+    calendarTitle: 'Love notes',
+    doorWord: 'note',
+    calendarHint: 'A love note opens every day until Valentine’s Day. Missed one? Open it any time before the 15th.',
+    banner: 'Valentine’s at Frosty Pop',
+    orderBonus: 10,
+    orderWords: ['Sweetheart Swirl', 'Cupid Splash', 'Love Bug Twist', 'Rosy Dream', 'Crush Sparkle'],
+    hat: 'hearts',
+  },
+  {
+    id: 'easter',
+    name: 'Easter',
+    // Palm Sunday to Easter Monday
+    window: (y) => ({ start: addDays(easterSunday(y), -7), end: addDays(easterSunday(y), 1) }),
+    calendar: [
+      coins(20),
+      give('mini-eggs'),
+      coins(20),
+      give('pastel-stick'),
+      give('chick'),
+      coins(30),
+      give('bunny-ears'),
+      give('egg'),
+      give('spring'),
+    ],
+    calendarTitle: 'Egg hunt',
+    doorWord: 'egg',
+    calendarHint: 'A new egg to find every day until Easter Monday. Missed one? It waits for you until then.',
+    banner: 'Easter egg hunt',
+    orderBonus: 10,
+    orderWords: ['Bunny Hop', 'Eggstra Swirl', 'Spring Sparkle', 'Chick Dream', 'Hoppy Twist'],
+    hat: 'bunny',
+    special: {
+      customer: 'Easter Bunny',
+      greeting: 'Hop hop!',
+      days: (y) => [easterSunday(y), addDays(easterSunday(y), 1)],
+    },
+  },
+  {
+    id: 'halloween',
+    name: 'Halloween',
+    window: (y) => ({ start: { y, m: 10, d: 17 }, end: { y, m: 10, d: 31 } }),
+    calendar: [
+      give('candy-corn'),
+      coins(20),
+      give('spooky-stick'),
+      coins(20),
+      give('ghost'),
+      coins(30),
+      give('spider-sprinkles'),
+      coins(20),
+      give('witch-hat'),
+      coins(30),
+      give('pumpkin-spice'),
+      give('face-vampire'),
+      coins(30),
+      give('haunted'),
+      give('pumpkin'),
+    ],
+    calendarTitle: 'Trick or treat',
+    doorWord: 'treat',
+    calendarHint: 'A new treat every day until Halloween. Missed one? Grab it any time before the 31st ends.',
+    banner: 'Halloween at Frosty Pop',
+    orderBonus: 10,
+    orderWords: ['Spooky Swirl', 'Monster Mash', 'Ghostly Twist', 'Pumpkin Blast', 'Witchy Dream', 'Batty Splash'],
+    hat: 'witch',
+    special: { customer: 'Ghost', greeting: 'Boo!', days: (y) => [{ y, m: 10, d: 31 }] },
   },
 ];
 
@@ -136,12 +259,15 @@ export function progress(s: PlayerSave, a: ActiveEvent): EventProgress {
 
 export type DoorState = 'opened' | 'ready' | 'locked';
 
-/** Door n (1-based) opens on day n of the event's first month; late doors stay openable until the end. */
+/** The day door n (1-based) opens: the event's nth day. */
+export function doorDate(a: ActiveEvent, door: number): Ymd {
+  return addDays(a.def.window(a.season).start, door - 1);
+}
+
+/** Late doors stay openable until the event ends. */
 export function doorState(s: PlayerSave, a: ActiveEvent, door: number, date: Date): DoorState {
   if (progress(s, a).opened.includes(door)) return 'opened';
-  const { start } = a.def.window(a.season);
-  const opensOn = dayNo({ y: start.y, m: start.m, d: door });
-  return dayNo(ymdOf(date)) >= opensOn ? 'ready' : 'locked';
+  return dayNo(ymdOf(date)) >= dayNo(doorDate(a, door)) ? 'ready' : 'locked';
 }
 
 export type ClaimResult =
@@ -178,7 +304,10 @@ export function openDoor(s: PlayerSave, a: ActiveEvent, door: number, date: Date
   if (!activeEvents(date).some((x) => key(x) === key(a))) return { ok: false, reason: `${a.def.name} is over` };
   const state = doorState(s, a, door, date);
   if (state === 'opened') return { ok: false, reason: 'Already opened' };
-  if (state === 'locked') return { ok: false, reason: `Door ${door} opens on ${door} December` };
+  if (state === 'locked') {
+    const word = a.def.doorWord ?? 'door';
+    return { ok: false, reason: `${word[0].toUpperCase()}${word.slice(1)} ${door} opens on ${dateText(doorDate(a, door))}` };
+  }
   const p = progress(s, a);
   const out = grant(s, [cal[door - 1]]);
   return { ok: true, save: withProgress(out.save, a, { ...p, opened: [...p.opened, door] }), got: out.got };
@@ -197,8 +326,7 @@ export function openGift(s: PlayerSave, a: ActiveEvent, date: Date): ClaimResult
   const state = giftState(s, a, date);
   if (state === 'opened') return { ok: false, reason: 'Already opened' };
   if (state === 'locked') {
-    const o = gift.opens(a.season);
-    return { ok: false, reason: `Opens on ${o.d} December` };
+    return { ok: false, reason: `Opens on ${dateText(gift.opens(a.season))}` };
   }
   const out = grant(s, gift.rewards);
   return { ok: true, save: withProgress(out.save, a, { ...progress(s, a), gift: true }), got: out.got };
@@ -208,7 +336,10 @@ export function openGift(s: PlayerSave, a: ActiveEvent, date: Date): ClaimResult
 export function canBuySeasonal(id: string, date: Date): { ok: true } | { ok: false; reason: string } {
   const it = item(id);
   if (!it.event) return { ok: true };
-  if (it.giftOnly) return { ok: false, reason: `${it.name} is a gift from the ${it.event === 'christmas' ? 'advent calendar' : 'birthday box'}` };
+  if (it.giftOnly) {
+    const where = eventDef(it.event).calendarTitle?.toLowerCase() ?? 'birthday box';
+    return { ok: false, reason: `${it.name} is a gift from the ${where}` };
+  }
   if (!isActive(it.event, date)) return { ok: false, reason: `${it.name} comes back next ${eventDef(it.event).name}` };
   return { ok: true };
 }
@@ -218,7 +349,7 @@ export function specialToday(a: ActiveEvent, date: Date): string | null {
   const sp = a.def.special;
   if (!sp) return null;
   const t = ymdOf(date);
-  return sp.days.some(([m, d]) => m === t.m && d === t.d) ? sp.customer : null;
+  return sp.days(a.season).some((v) => v.m === t.m && v.d === t.d && v.y === t.y) ? sp.customer : null;
 }
 
 export function rewardName(r: Reward): string {

@@ -40,7 +40,10 @@ await mkdir('dist', { recursive: true });
 const html = page(true);
 await writeFile('dist/index.html', html);
 await cp('public', 'dist', { recursive: true });
-const version = createHash('sha256').update(html).digest('hex').slice(0, 10);
+// the offline cache version changes when the page or any music changes
+const hash = createHash('sha256').update(html);
+for (const f of ['theme-main', 'theme-christmas', 'theme-halloween']) hash.update(await readFile(`public/music/${f}.mp3`));
+const version = hash.digest('hex').slice(0, 10);
 const sw = (await readFile('src/sw.template.js', 'utf8')).replace('__VERSION__', version);
 await writeFile('dist/sw.js', sw);
 await writeFile('dist/.nojekyll', '');
@@ -48,5 +51,6 @@ await writeFile('dist/.nojekyll', '');
 // claude.ai preview
 await mkdir('dist-artifact', { recursive: true });
 await writeFile('dist-artifact/index.html', page(false));
+await cp('public/music', 'dist-artifact/music', { recursive: true });
 
 console.log(`dist/ ready (version ${version}, page ${(html.length / 1024).toFixed(1)} KB)`);

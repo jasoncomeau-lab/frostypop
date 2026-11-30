@@ -21,6 +21,8 @@ import {
   giftState,
   canBuySeasonal,
   EVENTS,
+  easterSunday,
+  doorDate,
   OWNED_SWAP_COINS,
   saveToGallery,
   deleteFromGallery,
@@ -102,6 +104,9 @@ test('catalogue: 21 free items, 34 year-round to unlock, 2,325 coins for everyth
   );
   assert.equal(SEASONAL_ITEMS.filter((i) => i.event === 'christmas').length, 13);
   assert.equal(SEASONAL_ITEMS.filter((i) => i.event === 'birthday').length, 4);
+  assert.equal(SEASONAL_ITEMS.filter((i) => i.event === 'valentine').length, 6);
+  assert.equal(SEASONAL_ITEMS.filter((i) => i.event === 'easter').length, 8);
+  assert.equal(SEASONAL_ITEMS.filter((i) => i.event === 'halloween').length, 11);
   const free = ITEMS.filter((i) => i.free && i.category === 'flavour').map((i) => i.name);
   assert.deepEqual(free, ['Apple', 'Banana', 'Berry', 'Cherry', 'Candy']);
 });
@@ -564,4 +569,62 @@ test('holiday orders: festive name, +10 bonus paid once, only owned items, Santa
   const first = serve(newSave(), dft, order);
   assert.equal(first.paid, 20); // 0 stars = 10, plus 10 bonus
   assert.equal(serve(first.save, dft, order).paid, 0);
+});
+
+test('Easter Sunday is right for known years', () => {
+  const want: Record<number, string> = { 2025: '4-20', 2026: '4-5', 2027: '3-28', 2028: '4-16', 2029: '4-1', 2030: '4-21', 2031: '4-13' };
+  for (const [y, md] of Object.entries(want)) {
+    const e = easterSunday(Number(y));
+    assert.equal(`${e.m}-${e.d}`, md, y);
+  }
+});
+
+test('every calendar has one door per day, every gift-only item is behind a door', () => {
+  for (const e of EVENTS.filter((x) => x.calendar)) {
+    for (const y of [2026, 2027, 2028, 2029]) {
+      const { start, end } = e.window(y);
+      const days = Math.round((Date.UTC(end.y, end.m - 1, end.d) - Date.UTC(start.y, start.m - 1, start.d)) / 86400000) + 1;
+      // Christmas: 24 doors, then catch-up days until 6 January; the others: a door a day
+      if (e.id === 'christmas') assert.equal(e.calendar!.length, 24);
+      else assert.equal(e.calendar!.length, days, `${e.id} ${y}`);
+    }
+    const inDoors = e.calendar!.filter((r) => r.kind === 'item').map((r) => (r as { id: string }).id);
+    for (const i of SEASONAL_ITEMS.filter((x) => x.event === e.id && x.giftOnly)) assert.ok(inDoors.includes(i.id), `${e.id}: ${i.id}`);
+  }
+});
+
+test('the other holidays: dates, doors and special visitors', () => {
+  const on = (d: Date) => activeEvents(d).map((a) => a.def.id);
+  assert.deepEqual(on(day(2027, 2, 6)), []);
+  assert.deepEqual(on(day(2027, 2, 7)), ['valentine']);
+  assert.deepEqual(on(day(2027, 2, 14)), ['valentine']);
+  assert.deepEqual(on(day(2027, 2, 15)), []);
+  // Easter 2027 is 28 March: Palm Sunday 21 March to Easter Monday 29 March
+  assert.deepEqual(on(day(2027, 3, 20)), []);
+  assert.deepEqual(on(day(2027, 3, 21)), ['easter']);
+  assert.deepEqual(on(day(2027, 3, 29)), ['easter']);
+  assert.deepEqual(on(day(2027, 3, 30)), []);
+  // Easter 2029 crosses from March into April (1 April): doors keep counting days
+  const e29 = activeEvents(day(2029, 3, 31)).find((a) => a.def.id === 'easter')!;
+  assert.deepEqual(doorDate(e29, 9), { y: 2029, m: 4, d: 2 });
+  assert.deepEqual(on(day(2027, 10, 16)), []);
+  assert.deepEqual(on(day(2027, 10, 31)), ['halloween']);
+  assert.deepEqual(on(day(2027, 11, 1)), []);
+
+  const v = activeEvents(day(2027, 2, 9)).find((a) => a.def.id === 'valentine')!;
+  const shut = openDoor(newSave(), v, 4, day(2027, 2, 9));
+  assert.equal(!shut.ok && shut.reason, 'Note 4 opens on 10 February');
+  const open3 = openDoor(newSave(), v, 3, day(2027, 2, 9));
+  assert.ok(open3.ok && open3.save.unlocked.includes('heart-sprinkles'));
+
+  const rng = seeded(11);
+  const easterSun = day(2027, 3, 28);
+  const hall = day(2027, 10, 31);
+  const who = (d: Date) => Array.from({ length: 60 }, (_, i) => generateOrder(rng, newSave(), `o${i}`, activeEvents(d), d).customerId);
+  assert.ok(who(easterSun).includes('Easter Bunny'));
+  assert.ok(who(hall).includes('Ghost'));
+  assert.ok(!who(day(2027, 3, 25)).includes('Easter Bunny'));
+  assert.equal(canBuySeasonal('witch-hat', hall).ok, false);
+  assert.ok(canBuySeasonal('candy-corn', hall).ok);
+  assert.equal(canBuySeasonal('candy-corn', day(2027, 12, 1)).ok, false);
 });

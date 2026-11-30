@@ -23,7 +23,7 @@ export interface Item {
   giftOnly?: boolean;
 }
 
-export type EventId = 'christmas' | 'birthday';
+export type EventId = 'christmas' | 'birthday' | 'valentine' | 'easter' | 'halloween';
 
 export const PRICES: Record<Category, number> = {
   flavour: 50,
@@ -195,13 +195,62 @@ export const SEASONAL_ITEMS: Item[] = [
     ],
     true,
   ),
-  ...seasonal('christmas', 'mould', [['tree', 'Christmas tree', '#2F8F4E']], true),
+  ...seasonal('christmas', 'mould', [['tree', 'Christmas tree', '#3FA66B']], true),
   ...seasonal('christmas', 'background', [['beach-christmas', 'Beach Christmas', '#9FDDF3']], true),
   // Birthday: all inside the birthday gift box
   ...seasonal('birthday', 'flavour', [['birthday-cake', 'Birthday Cake', '#FFE8B8']], true),
   ...seasonal('birthday', 'topping', [['confetti', 'Confetti', '#FF8BD1']], true),
   ...seasonal('birthday', 'face', [['crown', 'Birthday crown', '#E8C24A']], true),
   ...seasonal('birthday', 'background', [['party', 'Party', '#FFE3F1']], true),
+
+  // Valentine's
+  ...seasonal('valentine', 'flavour', [['rose-raspberry', 'Rose Raspberry', '#E8436E']]),
+  ...seasonal('valentine', 'topping', [['heart-sprinkles', 'Heart sprinkles', '#FF5C8A']]),
+  ...seasonal('valentine', 'coating', [['ruby-choc', 'Ruby chocolate', '#E77A9A']]),
+  ...seasonal('valentine', 'stick', [['heart-stick', 'Hearts', '#FF9CB8']]),
+  ...seasonal('valentine', 'face', [['face-kiss', 'Kissy face', '#E0304E']], true),
+  ...seasonal('valentine', 'background', [['love-hearts', 'Love hearts', '#FFD1DF']], true),
+
+  // Easter
+  ...seasonal('easter', 'flavour', [['choc-egg', 'Chocolate Egg', '#7A4A2E']]),
+  ...seasonal('easter', 'topping', [['mini-eggs', 'Mini eggs', '#BFE3FF']]),
+  ...seasonal('easter', 'coating', [['caramel', 'Caramel', '#C98B3F']]),
+  ...seasonal('easter', 'stick', [['pastel-stick', 'Pastel', '#C9B6F2']]),
+  ...seasonal(
+    'easter',
+    'face',
+    [
+      ['bunny-ears', 'Bunny ears', '#FFFFFF'],
+      ['chick', 'Chick', '#FFD23F'],
+    ],
+    true,
+  ),
+  ...seasonal('easter', 'mould', [['egg', 'Egg', '#C9B6F2']], true),
+  ...seasonal('easter', 'background', [['spring', 'Spring garden', '#DFF5D6']], true),
+
+  // Halloween
+  ...seasonal('halloween', 'flavour', [
+    ['pumpkin-spice', 'Pumpkin Spice', '#F28A2E'],
+    ['witch-brew', 'Witch’s Brew', '#7CC63F'],
+  ]),
+  ...seasonal('halloween', 'topping', [
+    ['candy-corn', 'Candy corn', '#FFB52E'],
+    ['spider-sprinkles', 'Spider sprinkles', '#33223F'],
+  ]),
+  ...seasonal('halloween', 'coating', [['slime-glaze', 'Slime glaze', '#9BDB4E']]),
+  ...seasonal('halloween', 'stick', [['spooky-stick', 'Spooky', '#F28A2E']]),
+  ...seasonal(
+    'halloween',
+    'face',
+    [
+      ['ghost', 'Ghost', '#FFFFFF'],
+      ['face-vampire', 'Vampire face', '#33223F'],
+      ['witch-hat', 'Witch hat', '#5B3A8C'],
+    ],
+    true,
+  ),
+  ...seasonal('halloween', 'mould', [['pumpkin', 'Pumpkin', '#F28A2E']], true),
+  ...seasonal('halloween', 'background', [['haunted', 'Haunted night', '#3A2A5C']], true),
 ];
 
 ITEMS.push(...SEASONAL_ITEMS);

@@ -145,6 +145,25 @@ const tree = shape('tree', [
   [36, 40],
 ]);
 
+const egg = shape(
+  'egg',
+  Array.from({ length: 64 }, (_, i): Pt => {
+    const t = (i / 64) * Math.PI * 2;
+    const x = Math.cos(t) * 50;
+    // narrower at the top, fuller at the bottom
+    const y = Math.sin(t) * 66 * (Math.sin(t) < 0 ? 1.08 : 0.92);
+    return [x * (1 + 0.12 * Math.sin(t)), y];
+  }),
+);
+
+const pumpkin = shape('pumpkin', [
+  ...Array.from({ length: 72 }, (_, i): Pt => {
+    const t = (i / 72) * Math.PI * 2;
+    const lobes = 1 + 0.06 * Math.abs(Math.sin(t * 2.5));
+    return [Math.cos(t) * 62 * lobes, Math.sin(t) * 52 * lobes + 12];
+  }).filter(([x, y]) => !(y < -30 && Math.abs(x) < 8)),
+]);
+
 const arch = shape('arch', [...arc(70, 70, 70, 180, 360), [140, 120], [0, 120]]);
 
 export const MOULDS: Record<string, MouldShape> = {
@@ -157,6 +176,8 @@ export const MOULDS: Record<string, MouldShape> = {
   dino,
   arch,
   tree,
+  egg,
+  pumpkin,
 };
 
 export function mouldShape(id: string): MouldShape {
