@@ -341,6 +341,61 @@ const DRAW: Record<string, (c: C, s: number, i: number) => void> = {
     }
   },
 
+  'gold-leaf'(c, s, i) {
+    for (let k = 0; k < 3; k++) {
+      c.save();
+      c.translate((rnd(i * 4 + k) - 0.5) * s * 0.9, (rnd(i * 8 + k) - 0.5) * s * 0.9);
+      c.rotate(rnd(i + k * 3) * Math.PI);
+      const g = c.createLinearGradient(-s * 0.15, -s * 0.1, s * 0.15, s * 0.1);
+      g.addColorStop(0, '#C9922A');
+      g.addColorStop(0.5, '#FFF0A8');
+      g.addColorStop(1, '#D9A62E');
+      c.fillStyle = g;
+      c.beginPath();
+      c.moveTo(-s * 0.16, -s * 0.04);
+      c.lineTo(-s * 0.05, -s * 0.13);
+      c.lineTo(s * 0.12, -s * 0.08);
+      c.lineTo(s * 0.17, s * 0.05);
+      c.lineTo(s * 0.02, s * 0.12);
+      c.lineTo(-s * 0.12, s * 0.08);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = 'rgba(130,82,8,0.75)';
+      c.lineWidth = 1.2;
+      c.stroke();
+      c.restore();
+    }
+  },
+  'diamond-sprinkles'(c, s, i) {
+    for (let k = 0; k < 4; k++) {
+      const x = (rnd(i * 6 + k) - 0.5) * s;
+      const y = (rnd(i * 9 + k * 2) - 0.5) * s;
+      const d = s * (0.07 + rnd(k + i) * 0.04);
+      c.fillStyle = k % 2 ? '#9BDCFF' : '#E4F7FF';
+      c.strokeStyle = '#2F86C0';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(x, y - d * 1.3);
+      c.lineTo(x + d, y);
+      c.lineTo(x, y + d * 1.3);
+      c.lineTo(x - d, y);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+    // a twinkle
+    c.strokeStyle = '#2F86C0';
+    c.lineWidth = 1.5;
+    const tx = (rnd(i + 99) - 0.5) * s * 0.6;
+    const ty = (rnd(i + 77) - 0.5) * s * 0.6;
+    c.beginPath();
+    c.moveTo(tx - s * 0.08, ty);
+    c.lineTo(tx + s * 0.08, ty);
+    c.moveTo(tx, ty - s * 0.08);
+    c.lineTo(tx, ty + s * 0.08);
+    c.stroke();
+  },
+
   // ---------- faces ----------
   'face-happy'(c, s) {
     eye(c, -s * 0.2, -s * 0.08, s * 0.075);
@@ -671,6 +726,70 @@ const DRAW: Record<string, (c: C, s: number, i: number) => void> = {
     c.fill();
     c.fillStyle = '#FFB52E';
     c.fillRect(-s * 0.17, -s * 0.04, s * 0.34, s * 0.06);
+  },
+  'face-starstruck'(c, s) {
+    for (const sx of [-1, 1]) {
+      c.save();
+      c.translate(sx * s * 0.2, -s * 0.08);
+      star(c, s * 0.1);
+      c.fillStyle = '#FFB52E';
+      c.fill();
+      c.strokeStyle = '#8A5A00';
+      c.lineWidth = 1.2;
+      c.stroke();
+      c.restore();
+    }
+    cheeks(c, s);
+    smile(c, s, true);
+  },
+  'unicorn-horn'(c, s) {
+    // ears
+    for (const sx of [-1, 1]) {
+      c.fillStyle = '#FFFFFF';
+      c.strokeStyle = 'rgba(51,34,63,0.3)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(sx * s * 0.12, s * 0.02);
+      c.lineTo(sx * s * 0.24, -s * 0.12);
+      c.lineTo(sx * s * 0.27, s * 0.06);
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
+    // horn
+    const g = c.createLinearGradient(-s * 0.06, 0, s * 0.06, 0);
+    g.addColorStop(0, '#E8B830');
+    g.addColorStop(0.5, '#FFF0A8');
+    g.addColorStop(1, '#D9A62E');
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(-s * 0.08, s * 0.04);
+    c.lineTo(0, -s * 0.42);
+    c.lineTo(s * 0.08, s * 0.04);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = 'rgba(169,130,30,0.8)';
+    c.lineWidth = 1.2;
+    for (let k = 1; k < 4; k++) {
+      const y = s * 0.04 - k * s * 0.11;
+      const w = s * 0.08 * (1 - k * 0.24);
+      c.beginPath();
+      c.moveTo(-w, y + s * 0.03);
+      c.lineTo(w, y - s * 0.02);
+      c.stroke();
+    }
+    // flower
+    c.fillStyle = '#FF9CD0';
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2;
+      c.beginPath();
+      c.arc(s * 0.13 + Math.cos(a) * s * 0.035, s * 0.0 + Math.sin(a) * s * 0.035, s * 0.03, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.fillStyle = '#FFE15C';
+    c.beginPath();
+    c.arc(s * 0.13, 0, s * 0.025, 0, Math.PI * 2);
+    c.fill();
   },
   snowflake(c, s) {
     const arm = s * 0.26;

@@ -21,6 +21,8 @@ export interface Item {
   event?: EventId;
   /** Only given as an event gift (advent door, birthday box); never sold. */
   giftOnly?: boolean;
+  /** A rare chase item: year-round, special art, priced well above the rest. */
+  rare?: boolean;
 }
 
 export type EventId = 'christmas' | 'birthday' | 'valentine' | 'easter' | 'halloween';
@@ -33,6 +35,17 @@ export const PRICES: Record<Category, number> = {
   mould: 150,
   stick: 25,
   background: 60,
+};
+
+/** Rare chase items cost well over the normal price in each section. */
+export const RARE_PRICES: Record<Category, number> = {
+  flavour: 200,
+  topping: 250,
+  face: 150,
+  coating: 300,
+  mould: 400,
+  stick: 120,
+  background: 250,
 };
 
 type Row = [id: string, name: string, colour: string];
@@ -155,6 +168,44 @@ export const ITEMS: Item[] = [
     ],
   ),
 ];
+
+function rare(category: Category, rows: Row[]): Item[] {
+  return rows.map(([id, name, colour]) => ({ id, category, name, colour, cost: RARE_PRICES[category], free: false, rare: true }));
+}
+
+/** Two rare chase items in every section. */
+export const RARE_ITEMS: Item[] = [
+  ...rare('flavour', [
+    ['galaxy', 'Galaxy', '#3A2A7A'],
+    ['unicorn-swirl', 'Unicorn Swirl', '#FFD6F0'],
+  ]),
+  ...rare('topping', [
+    ['gold-leaf', 'Gold leaf', '#E8C24A'],
+    ['diamond-sprinkles', 'Diamond sprinkles', '#BFEAFF'],
+  ]),
+  ...rare('face', [
+    ['face-starstruck', 'Starstruck face', '#FFB52E'],
+    ['unicorn-horn', 'Unicorn horn', '#F7D774'],
+  ]),
+  ...rare('coating', [
+    ['gold-choc', 'Gold chocolate', '#D9A62E'],
+    ['galaxy-glaze', 'Galaxy glaze', '#2B1F5C'],
+  ]),
+  ...rare('mould', [
+    ['crown-mould', 'Crown', '#E8C24A'],
+    ['diamond', 'Diamond', '#9FE0FF'],
+  ]),
+  ...rare('stick', [
+    ['crystal-stick', 'Crystal', '#BFEAFF'],
+    ['neon-stick', 'Neon', '#FF4FD8'],
+  ]),
+  ...rare('background', [
+    ['aurora', 'Aurora sky', '#14244A'],
+    ['underwater', 'Under the sea', '#2E8FC4'],
+  ]),
+];
+
+ITEMS.push(...RARE_ITEMS);
 
 function seasonal(event: EventId, category: Category, rows: Row[], giftOnly = false): Item[] {
   return rows.map(([id, name, colour]) => ({

@@ -281,7 +281,7 @@ export function orderPreview(order: Order): Draft {
   let k = 0;
   for (const id of order.toppingIds) {
     if (item(id).category === 'face') {
-      const y = id.startsWith('face') ? 0.42 : 0.2;
+      const y = id.startsWith('face') ? 0.42 : 0.2; // hats, horns and ears go on top
       toppings.push({ id, x: 0.5, y, scale: 0.9, rot: 0 });
     } else {
       for (let n = 0; n < 2; n++) {

@@ -143,6 +143,46 @@ function drawPattern(ctx: CanvasRenderingContext2D, id: string, r: Box, top: num
         ctx.fillRect(x - 0.8, y - 0.8, 1.6, 1.6);
       }
     }
+  } else if (id === 'galaxy') {
+    for (const [cx, col] of [
+      [0.25, 'rgba(155,89,208,0.7)'],
+      [0.7, 'rgba(79,99,216,0.7)'],
+      [0.5, 'rgba(255,92,200,0.45)'],
+    ] as const) {
+      const gx = r.x + cx * r.w;
+      const gy = top + h * (0.3 + hash(i + cx * 10) * 0.4);
+      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, Math.max(h, r.w) * 0.5);
+      g.addColorStop(0, col);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(r.x - 4, top, r.w + 8, h);
+    }
+    ctx.fillStyle = '#FFFFFF';
+    const n = Math.round((h * r.w) / (u * u * 1.5));
+    for (let k = 0; k < n; k++) {
+      const s = 0.8 + hash(k * 3 + i) * 1.8;
+      ctx.globalAlpha = 0.6 + hash(k + 4) * 0.4;
+      ctx.fillRect(r.x + hash(k * 7 + i * 5) * r.w, top + hash(k * 11 + i) * h, s, s);
+    }
+    ctx.globalAlpha = 1;
+  } else if (id === 'unicorn-swirl') {
+    const bands = ['#FFC2E2', '#E0CCFF', '#C9F0E4', '#FFF5B8', '#BFE3FF'];
+    const bw = u * 1.6;
+    let k = 0;
+    for (let x = r.x - h - bw * 2; x < r.x + r.w + bw; x += bw, k++) {
+      ctx.fillStyle = bands[k % bands.length];
+      ctx.beginPath();
+      ctx.moveTo(x, bottom);
+      ctx.lineTo(x + bw, bottom);
+      ctx.lineTo(x + bw + h, top);
+      ctx.lineTo(x + h, top);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    const n = Math.round((h * r.w) / (u * u * 3));
+    for (let k2 = 0; k2 < n; k2++) {
+      ctx.fillRect(r.x + hash(k2 * 5 + i) * r.w, top + hash(k2 * 3 + i * 7) * h, 1.8, 1.8);
+    }
   } else if (id === 'rose-raspberry') {
     ctx.fillStyle = '#FFC2D4';
     const n = Math.round((h * r.w) / (u * u * 4));
@@ -253,6 +293,31 @@ export function drawStick(
       ctx.lineTo(x, y + w * 0.55);
       ctx.fill();
     }
+  } else if (stickId === 'crystal-stick') {
+    const g = ctx.createLinearGradient(x, top, x + w, top);
+    g.addColorStop(0, '#9FDCF5');
+    g.addColorStop(0.45, '#F2FBFF');
+    g.addColorStop(1, '#7CC8EC');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, top, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1;
+    for (let y = top + w; y < bottom; y += w * 1.4) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(cx, y - w * 0.4);
+      ctx.lineTo(x + w, y);
+      ctx.stroke();
+    }
+  } else if (stickId === 'neon-stick') {
+    const g = ctx.createLinearGradient(x, top, x, bottom);
+    g.addColorStop(0, '#FF4FD8');
+    g.addColorStop(0.5, '#9B59FF');
+    g.addColorStop(1, '#2FE0FF');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, top, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fillRect(cx - w * 0.12, top, w * 0.24, h);
   } else if (stickId === 'heart-stick') {
     ctx.fillStyle = '#FF9CB8';
     ctx.fillRect(x, top, w, h);
@@ -423,7 +488,15 @@ function drawCoating(ctx: CanvasRenderingContext2D, r: Box, d: Draft) {
   const colour = item(d.coatingId).colour;
   const edge = r.y + (d.coverage === 'half' ? 0.5 : 0.93) * r.h;
   const dw = r.w / 8;
-  ctx.fillStyle = colour;
+  if (d.coatingId === 'gold-choc') {
+    const g = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h * 0.6);
+    g.addColorStop(0, '#B07A18');
+    g.addColorStop(0.35, '#F7D774');
+    g.addColorStop(0.55, '#FFF2B8');
+    g.addColorStop(0.75, '#E0AE38');
+    g.addColorStop(1, '#9C6A12');
+    ctx.fillStyle = g;
+  } else ctx.fillStyle = colour;
   ctx.fillRect(r.x - 6, r.y - 6, r.w + 12, edge - r.y + 6);
   for (let k = 0; k < 7; k++) {
     const x = r.x + ((k + 0.5) / 7) * r.w;
@@ -435,7 +508,35 @@ function drawCoating(ctx: CanvasRenderingContext2D, r: Box, d: Draft) {
     ctx.arc(x + r.w / 14, edge, dw * 0.45, 0, Math.PI);
     ctx.fill();
   }
-  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  if (d.coatingId === 'galaxy-glaze') {
+    // nebula clouds and stars in the glaze
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(r.x - 6, r.y - 6, r.w + 12, edge - r.y + 6);
+    ctx.clip();
+    for (const [cx, cy, col] of [
+      [0.3, 0.25, 'rgba(155,89,208,0.55)'],
+      [0.7, 0.45, 'rgba(79,99,216,0.5)'],
+      [0.45, 0.6, 'rgba(255,92,200,0.35)'],
+    ] as const) {
+      const gx = r.x + cx * r.w;
+      const gy = r.y + cy * (edge - r.y);
+      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r.w * 0.45);
+      g.addColorStop(0, col);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(r.x - 6, r.y - 6, r.w + 12, edge - r.y + 6);
+    }
+    ctx.fillStyle = '#FFFFFF';
+    for (let k = 0; k < 40; k++) {
+      ctx.globalAlpha = 0.5 + hash(k + 70) * 0.5;
+      const s = 0.8 + hash(k + 90) * 1.6;
+      ctx.fillRect(r.x + hash(k + 50) * r.w, r.y + hash(k + 60) * (edge - r.y), s, s);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+  ctx.fillStyle = d.coatingId === 'gold-choc' ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.25)';
   ctx.fillRect(r.x + r.w * 0.62, r.y, r.w * 0.06, edge - r.y);
 }
 
@@ -577,6 +678,92 @@ export function drawBackground(
         ctx.beginPath();
         ctx.arc(px + W * 0.02 + Math.sin(k * 1.7) * W * 0.02, yy, 3.5, 0, Math.PI * 2);
         ctx.fill();
+      }
+      break;
+    }
+    case 'aurora': {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#0B1733');
+      g.addColorStop(1, '#1E3566');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#FFFFFF';
+      for (let k = 0; k < 40; k++) {
+        ctx.globalAlpha = 0.4 + hash(k + 3) * 0.6;
+        ctx.fillRect(hash(k + 11) * W, hash(k + 22) * H * 0.7, 1.6, 1.6);
+      }
+      ctx.globalAlpha = 1;
+      const bands: [string, number][] = [
+        ['rgba(80,255,180,0.55)', 0.22],
+        ['rgba(120,150,255,0.45)', 0.32],
+        ['rgba(225,110,255,0.35)', 0.42],
+      ];
+      bands.forEach(([col, base], k) => {
+        ctx.beginPath();
+        ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 8) {
+          const y = H * base + Math.sin(x / (W * 0.18) + (still ? 0 : t * 0.6) + k * 1.7) * H * 0.05;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H * (base + 0.25));
+        ctx.lineTo(0, H * (base + 0.25));
+        ctx.closePath();
+        const gg = ctx.createLinearGradient(0, H * base - H * 0.06, 0, H * (base + 0.25));
+        gg.addColorStop(0, col);
+        gg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = gg;
+        ctx.fill();
+      });
+      ctx.fillStyle = '#E9F1FF';
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.86);
+      ctx.quadraticCurveTo(W * 0.5, H * 0.8, W, H * 0.86);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.fill();
+      break;
+    }
+    case 'underwater': {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#5CC6EE');
+      g.addColorStop(1, '#1D6FA8');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      for (let k = 0; k < 4; k++) {
+        const x0 = W * (0.1 + k * 0.25) + (still ? 0 : Math.sin(t * 0.4 + k) * 10);
+        ctx.beginPath();
+        ctx.moveTo(x0, 0);
+        ctx.lineTo(x0 + W * 0.08, 0);
+        ctx.lineTo(x0 + W * 0.2, H * 0.8);
+        ctx.lineTo(x0 + W * 0.05, H * 0.8);
+        ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 1.5;
+      for (let k = 0; k < 14; k++) {
+        const x = hash(k + 31) * W + (still ? 0 : Math.sin(t * 2 + k) * 4);
+        const y = ((hash(k + 7) * H - (still ? 0 : t * 30 * (0.5 + hash(k)))) % H + H) % H;
+        ctx.beginPath();
+        ctx.arc(x, y, 2 + hash(k + 2) * 4, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#F4D9A6';
+      ctx.fillRect(0, H * 0.86, W, H * 0.14);
+      const coral = ['#FF7A8A', '#FF9F5C', '#C46BE0'];
+      for (let k = 0; k < 4; k++) {
+        const cx2 = W * (0.06 + k * 0.29);
+        ctx.strokeStyle = coral[k % 3];
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx2, H * 0.9);
+        ctx.lineTo(cx2, H * 0.78);
+        ctx.moveTo(cx2, H * 0.84);
+        ctx.lineTo(cx2 - 8, H * 0.79);
+        ctx.moveTo(cx2, H * 0.82);
+        ctx.lineTo(cx2 + 8, H * 0.76);
+        ctx.stroke();
       }
       break;
     }

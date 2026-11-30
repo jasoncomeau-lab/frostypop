@@ -27,7 +27,7 @@ export function drawItemPreview(c: C, id: string, w: number, h: number, still: b
       break;
     }
     case 'mould':
-      drawSilhouette(c, id, { x: 0, y: 0, w, h }, it.event ? it.colour : '#FF8BD1');
+      drawSilhouette(c, id, { x: 0, y: 0, w, h }, it.event || it.rare ? it.colour : '#FF8BD1');
       break;
     case 'stick':
       drawStick(c, id, w / 2, h * 0.1, h * 0.9, Math.min(18, w * 0.18));

@@ -164,6 +164,30 @@ const pumpkin = shape('pumpkin', [
   }).filter(([x, y]) => !(y < -30 && Math.abs(x) < 8)),
 ]);
 
+const crownMould = shape('crown-mould', [
+  [0, 40],
+  ...arc(10, 30, 10, 180, 360, 8).slice(1, -1),
+  [20, 40],
+  [40, 70],
+  [55, 18],
+  ...arc(60, 14, 8, 180, 360, 8).slice(1, -1),
+  [65, 18],
+  [80, 70],
+  [100, 40],
+  ...arc(110, 30, 10, 180, 360, 8).slice(1, -1),
+  [120, 40],
+  [120, 160],
+  ...roundedBottom(120, 170),
+]);
+
+const diamond = shape('diamond', [
+  [30, 0],
+  [90, 0],
+  [120, 40],
+  [60, 160],
+  [0, 40],
+]);
+
 const arch = shape('arch', [...arc(70, 70, 70, 180, 360), [140, 120], [0, 120]]);
 
 export const MOULDS: Record<string, MouldShape> = {
@@ -178,6 +202,8 @@ export const MOULDS: Record<string, MouldShape> = {
   tree,
   egg,
   pumpkin,
+  'crown-mould': crownMould,
+  diamond,
 };
 
 export function mouldShape(id: string): MouldShape {

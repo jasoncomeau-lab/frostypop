@@ -21,6 +21,7 @@ import {
   giftState,
   canBuySeasonal,
   EVENTS,
+  RARE_ITEMS,
   packBackup,
   unpackBackup,
   describeBackup,
@@ -98,13 +99,14 @@ const berrySunset: Order = {
 
 // ---------- catalogue ----------
 
-test('catalogue: 21 free items, 34 year-round to unlock, 2,325 coins for everything', () => {
+test('catalogue: 21 free items, 48 year-round to unlock (14 rare), 5,665 coins for everything', () => {
   assert.equal(ITEMS.filter((i) => i.free).length, 21);
-  assert.equal(REGULAR_LOCKED.length, 34);
+  assert.equal(REGULAR_LOCKED.length, 48);
   assert.equal(
     REGULAR_LOCKED.reduce((s, i) => s + i.cost, 0),
-    2325,
+    5665,
   );
+  assert.equal(REGULAR_LOCKED.filter((i) => !i.rare).reduce((s, i) => s + i.cost, 0), 2325);
   assert.equal(SEASONAL_ITEMS.filter((i) => i.event === 'christmas').length, 13);
   assert.equal(SEASONAL_ITEMS.filter((i) => i.event === 'birthday').length, 4);
   assert.equal(SEASONAL_ITEMS.filter((i) => i.event === 'valentine').length, 6);
@@ -112,6 +114,11 @@ test('catalogue: 21 free items, 34 year-round to unlock, 2,325 coins for everyth
   assert.equal(SEASONAL_ITEMS.filter((i) => i.event === 'halloween').length, 11);
   const free = ITEMS.filter((i) => i.free && i.category === 'flavour').map((i) => i.name);
   assert.deepEqual(free, ['Apple', 'Banana', 'Berry', 'Cherry', 'Candy']);
+});
+
+test('every item id is unique', () => {
+  const ids = ITEMS.map((i) => i.id);
+  assert.equal(new Set(ids).size, ids.length, ids.filter((id, i) => ids.indexOf(id) !== i).join(', '));
 });
 
 test('every mould has a silhouette', () => {
@@ -712,4 +719,25 @@ test('music style defaults to the new tracks and is kept in saves and backups', 
   assert.equal(parseSave(JSON.stringify(classic)).settings.musicStyle, 'classic');
   const back = await unpackBackup(await packBackup(classic, 1));
   assert.ok(back.ok && back.save.settings.musicStyle === 'classic');
+});
+
+test('rare chase items: two in every section, each pricier than anything normal in its section', () => {
+  const cats = ['flavour', 'topping', 'face', 'coating', 'mould', 'stick', 'background'] as const;
+  assert.equal(RARE_ITEMS.length, 14);
+  for (const c of cats) {
+    const rares = RARE_ITEMS.filter((i) => i.category === c);
+    assert.equal(rares.length, 2, c);
+    const normalMax = Math.max(...ITEMS.filter((i) => i.category === c && !i.rare).map((i) => i.cost));
+    for (const r of rares) {
+      assert.ok(r.cost > normalMax, `${r.id} ${r.cost} > ${normalMax}`);
+      assert.equal(r.event, undefined);
+      assert.ok(!r.free);
+    }
+  }
+  for (const m of ['crown-mould', 'diamond']) assert.ok(MOULDS[m], m);
+  const rich = { ...newSave(), coins: 400 };
+  const bought = purchase(rich, 'crown-mould', day(2027, 6, 1));
+  assert.ok(bought.ok && bought.save.coins === 0);
+  const poor = purchase({ ...newSave(), coins: 150 }, 'galaxy');
+  assert.equal(!poor.ok && poor.reason, 'You need 50 more coins');
 });

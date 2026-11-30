@@ -28,6 +28,22 @@ To see a season early: Settings → tap the version line five times → **Previe
 
 Events are defined in `src/engine/events.ts` and their items in `src/engine/items.ts`.
 
+## Rare items
+
+Fourteen chase items, two in every shop section, cost more than the normal ones and have a gold "Rare" badge and a shine in the shop (a small gold star in the trays). Buying all of them costs 3,340 coins.
+
+| Section | Rare items | Price each |
+| --- | --- | --- |
+| Flavours | Galaxy, Unicorn Swirl | 200 |
+| Toppings | Gold leaf, Diamond sprinkles | 250 |
+| Faces | Starstruck face, Unicorn horn | 150 |
+| Coatings | Gold chocolate, Galaxy glaze | 300 |
+| Moulds | Crown, Diamond | 400 |
+| Sticks | Crystal, Neon | 120 |
+| Scenes | Aurora sky, Under the sea | 250 |
+
+Once she owns them, customers at the Order Counter can ask for them too.
+
 ## Music
 
 Three looping themes made with ElevenLabs Music (`public/music/`): the main theme, a Christmas theme and a Halloween theme. They loop with a 2.5-second crossfade, are cached for offline play, and follow the Music setting. If a track can't load, a small built-in music-box tune plays instead.

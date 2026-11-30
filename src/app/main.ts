@@ -439,7 +439,7 @@ function viewHome() {
       <button class="soft" id="galleryBtn">Gallery · ${save.gallery.length}</button>
       <button class="soft" id="shopBtn">Unlock Shop</button>
     </div>
-    <p class="build">Version 1.4</p>`;
+    <p class="build">Version 1.5</p>`;
 }
 
 const demoPops: E.Draft[] = [
@@ -527,7 +527,7 @@ function viewMould() {
   const tile = (i: E.Item, kind: 'mould' | 'stick') => {
     const locked = !owns(i.id);
     const picked = kind === 'mould' ? d.mouldId === i.id : d.stickId === i.id;
-    return `<button class="tile ${kind}" data-${kind}="${i.id}" aria-pressed="${picked}" ${locked ? 'aria-disabled="true"' : ''}>
+    return `<button class="tile ${kind}${i.rare ? ' rare' : ''}" data-${kind}="${i.id}" aria-pressed="${picked}" ${locked ? 'aria-disabled="true"' : ''}>
       <canvas data-thumb="${kind}:${i.id}" aria-hidden="true"></canvas>
       <span>${i.name}</span>
       ${locked ? `<em>${ICON.lock}${i.cost}</em>` : ''}
@@ -555,7 +555,7 @@ function drawThumbs() {
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     const locked = !owns(id);
     x.globalAlpha = locked ? 0.45 : 1;
-    if (kind === 'mould') drawSilhouette(x, id, { x: 0, y: 0, w, h }, locked ? '#B8B0C2' : E.item(id).event ? E.item(id).colour : '#FF8BD1');
+    if (kind === 'mould') drawSilhouette(x, id, { x: 0, y: 0, w, h }, locked ? '#B8B0C2' : E.item(id).event || E.item(id).rare ? E.item(id).colour : '#FF8BD1');
     else drawStick(x, id, w / 2, h * 0.08, h * 0.92, Math.min(16, w * 0.3));
   });
 }
@@ -566,7 +566,7 @@ function viewPour() {
   const swatch = (i: E.Item) => {
     const locked = !owns(i.id);
     return `
-    <button class="swatch" data-flavour="${i.id}" aria-pressed="false" ${locked ? 'aria-disabled="true"' : ''}>
+    <button class="swatch${i.rare ? ' rare' : ''}" data-flavour="${i.id}" aria-pressed="false" ${locked ? 'aria-disabled="true"' : ''}>
       <span class="dot" style="background:${i.colour}">${ICON.check}</span>${i.name}
       ${locked ? `<em>${ICON.lock}${i.cost}</em>` : ''}
     </button>`;
@@ -923,7 +923,7 @@ function chip(i: E.Item, kind: string, pressed: boolean, icon: 'canvas' | 'swatc
     icon === 'canvas'
       ? `<canvas data-icon="${i.id}" aria-hidden="true"></canvas>`
       : `<span class="sw" style="background:${i.colour}"></span>`;
-  return `<button class="chipbtn" data-${kind}="${i.id}" aria-pressed="${pressed}" ${locked ? 'aria-disabled="true"' : ''}>
+  return `<button class="chipbtn${i.rare ? ' rare' : ''}" data-${kind}="${i.id}" aria-pressed="${pressed}" ${locked ? 'aria-disabled="true"' : ''}>
     ${pic}<span>${i.name}</span>${locked ? `<em>${ICON.lock}${i.cost}</em>` : ''}
   </button>`;
 }
@@ -1185,8 +1185,9 @@ function viewShop() {
           ? 'Gift box'
           : 'In the calendar'
         : `${ICON.coin}${i.cost}`;
-    return `<button class="shopcard ${own ? 'owned' : ''}" data-buy="${i.id}" ${own ? 'aria-disabled="true"' : ''}
-        aria-label="${i.name}, ${own ? 'unlocked' : gift ? 'a gift' : `${i.cost} coins`}">
+    return `<button class="shopcard ${own ? 'owned' : ''}${i.rare ? ' rare' : ''}" data-buy="${i.id}" ${own ? 'aria-disabled="true"' : ''}
+        aria-label="${i.name}${i.rare ? ', rare' : ''}, ${own ? 'unlocked' : gift ? 'a gift' : `${i.cost} coins`}">
+      ${i.rare ? '<b class="rarebadge">★ Rare</b>' : ''}
       <canvas data-item="${i.id}" aria-hidden="true"></canvas>
       <span class="nm">${i.name}</span>
       <span class="price ${own ? 'own' : gift ? 'gift' : can ? 'can' : 'cant'}">${price}</span>
@@ -1304,7 +1305,7 @@ function viewSettings() {
       <div class="row2"><button class="soft" id="backupBtn">Make a code</button><button class="soft" id="restoreBtn">Restore</button></div>
     </div>
     <button class="soft danger" id="resetBtn">Reset progress</button>
-    <p class="build" id="versionLine">Version 1.4 · Coins: ${save.coins} · Orders served: ${save.completedOrders} · Unlocked: ${
+    <p class="build" id="versionLine">Version 1.5 · Coins: ${save.coins} · Orders served: ${save.completedOrders} · Unlocked: ${
       E.REGULAR_LOCKED.filter((i) => owns(i.id)).length
     } of ${E.REGULAR_LOCKED.length}</p>
     ${
