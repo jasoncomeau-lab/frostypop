@@ -117,6 +117,7 @@ const MUSIC_VOL = 0.3;
 const XFADE = 2.5; // seconds the end of one loop blends into the next start
 
 let musicOn = true;
+let style: 'tracks' | 'classic' = 'tracks';
 let wantTrack: Track = 'main';
 let playing: Track | null = null;
 let session = 0;
@@ -202,6 +203,12 @@ function stopMusic(seconds = 0.8) {
 async function playTrack(name: Track) {
   if (!musicOn || !ensureContext() || playing === name) return;
   const mine = ++session;
+  if (style === 'classic') {
+    fadeOutVoices(0.8);
+    playing = name;
+    startBox();
+    return;
+  }
   const buf = await loadTrack(name);
   if (mine !== session || !musicOn) return;
   fadeOutVoices(1.2);
@@ -225,6 +232,16 @@ async function playTrack(name: Track) {
 export function setMusicTrack(name: Track) {
   wantTrack = name;
   if (musicOn && ac && playing !== null && playing !== name) void playTrack(name);
+}
+
+/** Switch between the new themes and the classic music box. */
+export function setMusicStyle(next: 'tracks' | 'classic') {
+  if (next === style) return;
+  style = next;
+  if (musicOn && ac && playing !== null) {
+    stopMusic(0.6);
+    void playTrack(wantTrack);
+  }
 }
 
 export function setMusic(on: boolean) {

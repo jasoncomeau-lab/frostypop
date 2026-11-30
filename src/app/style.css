@@ -1381,6 +1381,29 @@ html.calm *::after {
   background: #f6f2f8;
 }
 
+.stylerow {
+  flex-wrap: wrap;
+}
+.seg.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 150px;
+  flex: none;
+}
+.seg.two .segbtn {
+  min-height: 40px;
+  font-size: 14px;
+  background: #f6f2f8;
+}
+
+.seg.two .segbtn[aria-pressed='true'],
+.seg.chips .segbtn[aria-pressed='true'] {
+  background: var(--plum);
+  border-color: var(--plum);
+  color: #fff;
+}
+
 /* backup codes */
 .backupbox {
   background: var(--card);

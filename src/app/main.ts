@@ -81,6 +81,7 @@ function applySettings() {
   document.documentElement.classList.toggle('calm', reduceMotion);
   S.setSound(save.settings.sound);
   S.setMusicTrack(seasonTrack());
+  S.setMusicStyle(save.settings.musicStyle);
   S.setMusic(save.settings.music);
 }
 
@@ -438,7 +439,7 @@ function viewHome() {
       <button class="soft" id="galleryBtn">Gallery · ${save.gallery.length}</button>
       <button class="soft" id="shopBtn">Unlock Shop</button>
     </div>
-    <p class="build">Version 1.3</p>`;
+    <p class="build">Version 1.4</p>`;
 }
 
 const demoPops: E.Draft[] = [
@@ -1281,6 +1282,13 @@ function viewSettings() {
     ['reducedMotion', 'Calm motion', 'Fewer sparkles, bounces and snowflakes'],
     ['expert', 'Expert orders', '4 layers, each within 5'],
   ];
+  const styleRow = `<div class="toggle stylerow">
+      <span><b>Music style</b><small>${save.settings.musicStyle === 'classic' ? 'The original music box tune' : 'New tunes, with Christmas and Halloween themes'}</small></span>
+      <div class="seg two" role="group" aria-label="Music style">
+        <button class="segbtn" data-style="tracks" aria-pressed="${save.settings.musicStyle === 'tracks'}">New</button>
+        <button class="segbtn" data-style="classic" aria-pressed="${save.settings.musicStyle === 'classic'}">Classic</button>
+      </div>
+    </div>`;
   return `
     ${header('Settings', 'Sound, motion and progress', 'back')}
     <div class="settings">${rows
@@ -1288,7 +1296,7 @@ function viewSettings() {
         ([key, label, note]) => `<div class="toggle">
           <span><b>${label}</b><small>${note}</small></span>
           <button role="switch" data-setting="${key}" aria-checked="${key === 'haptics' && !canVibrate ? false : save.settings[key]}" aria-label="${label}"><i></i></button>
-        </div>`,
+        </div>${key === 'music' ? styleRow : ''}`,
       )
       .join('')}</div>
     <div class="backupbox">
@@ -1296,7 +1304,7 @@ function viewSettings() {
       <div class="row2"><button class="soft" id="backupBtn">Make a code</button><button class="soft" id="restoreBtn">Restore</button></div>
     </div>
     <button class="soft danger" id="resetBtn">Reset progress</button>
-    <p class="build" id="versionLine">Version 1.3 · Coins: ${save.coins} · Orders served: ${save.completedOrders} · Unlocked: ${
+    <p class="build" id="versionLine">Version 1.4 · Coins: ${save.coins} · Orders served: ${save.completedOrders} · Unlocked: ${
       E.REGULAR_LOCKED.filter((i) => owns(i.id)).length
     } of ${E.REGULAR_LOCKED.length}</p>
     ${
@@ -2041,6 +2049,18 @@ const bind: Record<Screen, () => void> = {
         if (key === 'music' && save.settings.music) S.startMusicIfOn();
         S.tick();
         go('settings');
+      }),
+    );
+    app.querySelectorAll<HTMLElement>('[data-style]').forEach((b) =>
+      softTap(b, () => {
+        const musicStyle = b.dataset.style as E.MusicStyle;
+        if (musicStyle === save.settings.musicStyle) return;
+        save = { ...save, settings: { ...save.settings, musicStyle, music: true } };
+        applySettings();
+        commit();
+        S.startMusicIfOn();
+        go('settings');
+        flash(musicStyle === 'classic' ? 'Classic music box on' : 'New music on');
       }),
     );
     softTap($('#backupBtn') as HTMLElement, () => void makeBackup());

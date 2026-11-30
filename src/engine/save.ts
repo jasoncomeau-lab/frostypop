@@ -9,8 +9,12 @@ import { canBuySeasonal, type EventProgress } from './events.ts';
 
 export const SCHEMA_VERSION = 1;
 
+export type MusicStyle = 'tracks' | 'classic';
+
 export interface Settings {
   music: boolean;
+  /** 'tracks' = the ElevenLabs themes, 'classic' = the original music box. */
+  musicStyle: MusicStyle;
   sound: boolean;
   haptics: boolean;
   reducedMotion: boolean;
@@ -56,7 +60,7 @@ export function newSave(): PlayerSave {
     activeOrder: null,
     events: {},
     lastBackupAt: null,
-    settings: { music: true, sound: true, haptics: true, reducedMotion: false, expert: false },
+    settings: { music: true, musicStyle: 'tracks', sound: true, haptics: true, reducedMotion: false, expert: false },
   };
 }
 

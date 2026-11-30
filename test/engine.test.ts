@@ -703,3 +703,13 @@ test('pay-once records stay small over a long time', () => {
   assert.equal(s.rewardedAttempts.length, 100);
   assert.equal(s.completedOrders, 150);
 });
+
+test('music style defaults to the new tracks and is kept in saves and backups', async () => {
+  assert.equal(newSave().settings.musicStyle, 'tracks');
+  const old = parseSave(JSON.stringify({ schemaVersion: 1, coins: 5, settings: { music: true } }));
+  assert.equal(old.settings.musicStyle, 'tracks');
+  const classic = { ...newSave(), settings: { ...newSave().settings, musicStyle: 'classic' as const } };
+  assert.equal(parseSave(JSON.stringify(classic)).settings.musicStyle, 'classic');
+  const back = await unpackBackup(await packBackup(classic, 1));
+  assert.ok(back.ok && back.save.settings.musicStyle === 'classic');
+});
