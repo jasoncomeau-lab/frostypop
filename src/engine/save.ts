@@ -38,6 +38,8 @@ export interface PlayerSave {
   activeOrder: Order | null;
   /** Seasonal progress, keyed like "christmas-2026". */
   events: Record<string, EventProgress>;
+  /** When she last made a backup code (ms), or null for never. */
+  lastBackupAt: number | null;
   settings: Settings;
 }
 
@@ -53,6 +55,7 @@ export function newSave(): PlayerSave {
     activeDraft: null,
     activeOrder: null,
     events: {},
+    lastBackupAt: null,
     settings: { music: true, sound: true, haptics: true, reducedMotion: false, expert: false },
   };
 }
@@ -78,7 +81,8 @@ export function serve(s: PlayerSave, d: Draft, order: Order): ServeOutcome {
       coins: s.coins + pay,
       completedOrders: s.completedOrders + 1,
       bestScores: { ...s.bestScores, [order.id]: best },
-      rewardedAttempts: [...s.rewardedAttempts, d.attemptId],
+      // only recent attempts matter for pay-once; keep the save small
+      rewardedAttempts: [...s.rewardedAttempts, d.attemptId].slice(-100),
     },
     evaluation,
     paid: pay,
@@ -166,6 +170,7 @@ export function parseSave(raw: string | null): PlayerSave {
       activeDraft: data.activeDraft && typeof data.activeDraft === 'object' ? normaliseOnLoad(data.activeDraft) : null,
       activeOrder: data.activeOrder && typeof data.activeOrder === 'object' ? data.activeOrder : null,
       events: data.events && typeof data.events === 'object' ? data.events : {},
+      lastBackupAt: typeof data.lastBackupAt === 'number' ? data.lastBackupAt : null,
       settings: { ...base.settings, ...(data.settings ?? {}) },
     };
   } catch {

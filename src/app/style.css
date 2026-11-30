@@ -1381,6 +1381,79 @@ html.calm *::after {
   background: #f6f2f8;
 }
 
+/* backup codes */
+.backupbox {
+  background: var(--card);
+  border-radius: 22px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: none;
+  box-shadow: 0 3px 0 var(--edge);
+}
+.backupbox span {
+  display: flex;
+  flex-direction: column;
+  padding-left: 4px;
+}
+.backupbox small {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.sheet.backup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sheet.backup > p {
+  margin: 0;
+}
+.sheet.backup small {
+  font-size: 14px;
+  color: var(--ink-2);
+  text-align: center;
+}
+.sheet.backup textarea {
+  width: 100%;
+  border-radius: 14px;
+  border: 2px solid var(--edge);
+  padding: 10px;
+  font: 600 13px/1.35 ui-monospace, Menlo, monospace;
+  word-break: break-all;
+  resize: none;
+  -webkit-user-select: text;
+  user-select: text;
+  background: #f8fbfa;
+  color: var(--ink);
+}
+.sheet.backup textarea:focus-visible {
+  outline: 3px solid var(--focus);
+}
+.sheet.backup .err {
+  margin: 0;
+  min-height: 1.2em;
+  font: 700 14px Nunito, sans-serif;
+  color: #a31c49;
+  text-align: center;
+}
+.sheet.backup .link {
+  align-self: center;
+}
+.round.gear {
+  position: relative;
+}
+.nudge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--pink);
+  border: 2px solid #fff;
+}
+
 /* toast and dialog */
 #toast {
   position: fixed;

@@ -21,6 +21,9 @@ import {
   giftState,
   canBuySeasonal,
   EVENTS,
+  packBackup,
+  unpackBackup,
+  describeBackup,
   easterSunday,
   doorDate,
   OWNED_SWAP_COINS,
@@ -627,4 +630,76 @@ test('the other holidays: dates, doors and special visitors', () => {
   assert.equal(canBuySeasonal('witch-hat', hall).ok, false);
   assert.ok(canBuySeasonal('candy-corn', hall).ok);
   assert.equal(canBuySeasonal('candy-corn', day(2027, 12, 1)).ok, false);
+});
+
+// ---------- backup codes ----------
+
+async function richSave() {
+  let d = readyToDecorate('heart', [['cherry', 40], ['candy', 60]]);
+  d = must(addTopping(d, 'face-hearts', 0.5, 0.45));
+  d = must(finish(d));
+  const saved = saveToGallery({ ...newSave(), coins: 345, completedOrders: 12 }, d, 'g1', 1);
+  assert.ok(saved.ok);
+  if (!saved.ok) throw new Error();
+  return {
+    ...saved.save,
+    unlocked: [...saved.save.unlocked, 'mango', 'santa-hat'],
+    events: { 'christmas-2026': { opened: [1, 2, 3], gift: false } },
+    settings: { ...saved.save.settings, music: false, expert: true },
+  };
+}
+
+test('a backup code brings back everything, compressed or plain', async () => {
+  const s = await richSave();
+  for (const compress of [true, false]) {
+    const code = await packBackup(s, 1234, compress);
+    assert.ok(code.startsWith(compress ? 'FROSTYPOP.1.z.' : 'FROSTYPOP.1.j.'));
+    const back = await unpackBackup(code);
+    assert.ok(back.ok);
+    if (!back.ok) return;
+    assert.equal(back.madeAt, 1234);
+    assert.equal(back.save.coins, 345);
+    assert.equal(back.save.completedOrders, 12);
+    assert.ok(back.save.unlocked.includes('mango') && back.save.unlocked.includes('santa-hat'));
+    assert.equal(back.save.gallery.length, 1);
+    assert.equal(back.save.gallery[0].toppings[0].id, 'face-hearts');
+    assert.deepEqual(back.save.events['christmas-2026'].opened, [1, 2, 3]);
+    assert.equal(back.save.settings.expert, true);
+    assert.equal(describeBackup(back.save), '345 coins · 12 orders served · 1 saved pop');
+  }
+  const z = await packBackup(s, 1, true);
+  const j = await packBackup(s, 1, false);
+  assert.ok(z.length < j.length, 'compressed code is shorter');
+});
+
+test('a backup code survives line breaks and spaces from Notes', async () => {
+  const code = await packBackup(await richSave(), 1);
+  const wrapped = code.match(/.{1,40}/g)!.join('\n  ') + '  \n';
+  const back = await unpackBackup(' ' + wrapped);
+  assert.ok(back.ok);
+});
+
+test('a damaged or wrong code is refused with a clear reason', async () => {
+  const code = await packBackup(await richSave(), 1);
+  const cut = await unpackBackup(code.slice(0, code.length - 30) + code.slice(-8));
+  assert.equal(cut.ok, false);
+  const short = await unpackBackup(code.slice(0, -20));
+  assert.equal(!short.ok && short.reason, 'Part of the code is missing. Copy the whole code again.');
+  const typo = code.replace(/\.([A-Za-z0-9_-])/, (m, c) => '.' + (c === 'A' ? 'B' : 'A'));
+  assert.equal((await unpackBackup(typo)).ok, false);
+  const other = await unpackBackup('hello there');
+  assert.equal(!other.ok && other.reason, 'That doesn’t look like a Frosty Pop backup code');
+  const newer = await unpackBackup(code.replace('FROSTYPOP.1.', 'FROSTYPOP.2.'));
+  assert.equal(!newer.ok && newer.reason, 'This code is from a newer version of the game');
+});
+
+test('pay-once records stay small over a long time', () => {
+  let s = newSave();
+  for (let i = 0; i < 150; i++) {
+    let d = readyToDecorate('classic', [['apple', 100]]);
+    d = { ...must(finish(d)), attemptId: `a${i}` };
+    s = serve(s, d, berrySunset).save;
+  }
+  assert.equal(s.rewardedAttempts.length, 100);
+  assert.equal(s.completedOrders, 150);
 });

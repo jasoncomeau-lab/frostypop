@@ -424,7 +424,7 @@ function viewHome() {
   return `
     <header class="bar">
       ${coinChip()}
-      <button class="round" id="settingsBtn" aria-label="Settings">${ICON.gear}</button>
+      <button class="round gear" id="settingsBtn" aria-label="${needsBackup() ? 'Settings: time to make a backup code' : 'Settings'}">${ICON.gear}${needsBackup() ? '<i class="nudge"></i>' : ''}</button>
     </header>
     <div class="brand"><h1 tabindex="-1">Frosty Pop<br>Studio</h1><p>Pour it. Freeze it. Make it yours.</p></div>
     <div class="stage"><canvas id="cv" role="img" aria-label="Three ice pops: a layered classic, a cherry and banana rocket, and a candy heart"></canvas></div>
@@ -438,7 +438,7 @@ function viewHome() {
       <button class="soft" id="galleryBtn">Gallery · ${save.gallery.length}</button>
       <button class="soft" id="shopBtn">Unlock Shop</button>
     </div>
-    <p class="build">Version 1.2</p>`;
+    <p class="build">Version 1.3</p>`;
 }
 
 const demoPops: E.Draft[] = [
@@ -1291,8 +1291,12 @@ function viewSettings() {
         </div>`,
       )
       .join('')}</div>
+    <div class="backupbox">
+      <span><b>Backup code</b><small>${backupStatus()}</small></span>
+      <div class="row2"><button class="soft" id="backupBtn">Make a code</button><button class="soft" id="restoreBtn">Restore</button></div>
+    </div>
     <button class="soft danger" id="resetBtn">Reset progress</button>
-    <p class="build" id="versionLine">Version 1.2 · Coins: ${save.coins} · Orders served: ${save.completedOrders} · Unlocked: ${
+    <p class="build" id="versionLine">Version 1.3 · Coins: ${save.coins} · Orders served: ${save.completedOrders} · Unlocked: ${
       E.REGULAR_LOCKED.filter((i) => owns(i.id)).length
     } of ${E.REGULAR_LOCKED.length}</p>
     ${
@@ -1508,6 +1512,117 @@ function drawGift(t: number) {
     }
     c.globalAlpha = 1;
   }
+}
+
+// ---------- backup codes ----------
+
+const DAY_MS = 86400000;
+const BACKUP_NUDGE_DAYS = 14;
+
+const hasProgress = () =>
+  save.coins > 0 || save.completedOrders > 0 || save.gallery.length > 0 || save.unlocked.length > E.FREE_ITEM_IDS.length;
+
+/** Time for a fresh backup: some progress, and no code in the last two weeks. */
+function needsBackup(): boolean {
+  if (!hasProgress()) return false;
+  return save.lastBackupAt === null || Date.now() - save.lastBackupAt > BACKUP_NUDGE_DAYS * DAY_MS;
+}
+
+function backupStatus(): string {
+  if (save.lastBackupAt === null) return 'No backup yet. Make a code and keep it in Notes.';
+  const days = Math.floor((Date.now() - save.lastBackupAt) / DAY_MS);
+  const when = days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
+  return `Last code made ${when}. Make a new one after big progress.`;
+}
+
+const dateOf = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+
+function closeModal() {
+  modalEl.hidden = true;
+  modalEl.innerHTML = '';
+}
+
+async function makeBackup() {
+  const now = Date.now();
+  let code = '';
+  try {
+    code = await E.packBackup(save, now);
+  } catch {
+    flash('Sorry, the code couldn’t be made. Try again.');
+    return;
+  }
+  save = { ...save, lastBackupAt: now };
+  commit();
+  const canShare = typeof navigator.share === 'function' && window.top === window.self;
+  modalEl.innerHTML = `<div class="sheet backup" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
+    <p id="bkTitle">Your backup code</p>
+    <small>It holds everything right now: ${E.describeBackup(save)}, unlocks and holiday progress. Keep it in Notes. Make a new one after big progress.</small>
+    <textarea id="bkCode" readonly rows="5" aria-label="Backup code"></textarea>
+    <div class="${canShare ? 'row2' : 'row1'}">
+      <button class="big primary" id="mCopy">Copy</button>
+      ${canShare ? '<button class="soft tall" id="mShare">Share…</button>' : ''}
+    </div>
+    <button class="link" id="mClose">Done</button>
+  </div>`;
+  modalEl.hidden = false;
+  const box = modalEl.querySelector('#bkCode') as HTMLTextAreaElement;
+  box.value = code;
+  (modalEl.querySelector('#mClose') as HTMLElement).onclick = () => {
+    closeModal();
+    go('settings');
+  };
+  (modalEl.querySelector('#mCopy') as HTMLElement).onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      flash('Copied! Paste it into Notes.');
+      S.chime();
+    } catch {
+      box.focus();
+      box.select();
+      flash('Tap and hold the code, then Copy');
+    }
+  };
+  const share = modalEl.querySelector('#mShare') as HTMLElement | null;
+  if (share)
+    share.onclick = () => {
+      navigator.share({ title: 'Frosty Pop backup code', text: code }).catch(() => {
+        /* closed */
+      });
+    };
+}
+
+function showRestore() {
+  modalEl.innerHTML = `<div class="sheet backup" role="dialog" aria-modal="true" aria-labelledby="rsTitle">
+    <p id="rsTitle">Restore from a code</p>
+    <small>Paste a backup code. It replaces the progress on this phone.</small>
+    <textarea id="rsCode" rows="5" placeholder="FROSTYPOP.1…" aria-label="Paste the backup code here" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+    <p class="err" id="rsErr" role="alert"></p>
+    <div class="row2"><button class="soft" id="mNo">Cancel</button><button class="big primary" id="mGo">Restore</button></div>
+  </div>`;
+  modalEl.hidden = false;
+  const box = modalEl.querySelector('#rsCode') as HTMLTextAreaElement;
+  const err = modalEl.querySelector('#rsErr') as HTMLElement;
+  (modalEl.querySelector('#mNo') as HTMLElement).onclick = closeModal;
+  (modalEl.querySelector('#mGo') as HTMLElement).onclick = async () => {
+    const r = await E.unpackBackup(box.value);
+    if (!r.ok) {
+      err.textContent = r.reason;
+      S.nope();
+      return;
+    }
+    const when = r.madeAt ? ` from ${dateOf(r.madeAt)}` : '';
+    ask(`Restore the backup${when}? ${E.describeBackup(r.save)}. It replaces what’s on this phone now.`, 'Restore', () => {
+      save = { ...r.save, lastBackupAt: r.madeAt || Date.now() };
+      st.draft = save.activeDraft;
+      st.order = save.activeOrder;
+      commit();
+      applySettings();
+      go('home');
+      S.chime();
+      flash('Backup restored!');
+    });
+  };
+  box.focus();
 }
 
 // ---------- order counter ----------
@@ -1928,6 +2043,8 @@ const bind: Record<Screen, () => void> = {
         go('settings');
       }),
     );
+    softTap($('#backupBtn') as HTMLElement, () => void makeBackup());
+    softTap($('#restoreBtn') as HTMLElement, showRestore);
     softTap($('#resetBtn') as HTMLElement, () =>
       ask(
         'Reset everything? Coins, unlocks, orders and your Gallery will be deleted. This can’t be undone.',
